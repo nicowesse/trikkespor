@@ -1,0 +1,36 @@
+# --- Secrets: never commit these ---
+/secrets/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Backend (Rust) ---
+/backend/target/
+
+# --- Frontend (React + TypeScript) ---
+node_modules/
+/frontend/dist/
+/frontend/coverage/
+*.tsbuildinfo
+*.local
+
+# --- Database backups ---
+/backups/
+*.dump
+*.sql.gz
+
+# --- Logs ---
+*.log
+
+# --- macOS and editors ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Commit these on purpose, don't add them here:
+#   backend/Cargo.lock, frontend/package-lock.json   (reproducible builds)
+#   backend/.sqlx/                                   (lets sqlx build without a database)
+#   backend/migrations/, compose.dev.yaml

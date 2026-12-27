@@ -1,0 +1,7 @@
+# compose.dev.yaml
+services:
+  db:
+    ports: ["127.0.0.1:5433:5432"]   # 5433 on the Mac: a native PostgreSQL already uses 5432
+    networks: [data, dev]     # internal networks can't publish ports
+networks:
+  dev:

@@ -1,0 +1,120 @@
+# Trikkespor: production-safe default setup.
+#
+#   Start / update:  docker compose up -d --build
+#   Stop:            docker compose down        (keeps the data)
+#   Check this file: docker compose config
+#
+#   WARNING: "docker compose down -v" also deletes the database.
+
+# Prefix for containers, networks and volumes, e.g. trikkespor_db-data.
+# Must be lowercase. Changing it later makes Compose create new, empty volumes.
+name: trikkespor
+
+# Shared security settings. Compose ignores keys starting with "x-";
+# services pull this block in with "<<: *hardened".
+x-hardened: &hardened
+  restart: unless-stopped                      # restart after a crash or reboot, unless stopped by hand
+  read_only: true                              # no writes to the container's own filesystem
+  cap_drop: [ALL]                              # remove all Linux capabilities (slices of root power)
+  security_opt: ["no-new-privileges:true"]     # processes can't gain more privileges later
+  pids_limit: 200                              # max processes/threads, stops fork bombs
+
+services:
+  # --- Database: TimescaleDB (Postgres 18) ------------------------------------
+  # Doesn't use the hardened block: it starts as root to set file ownership,
+  # then switches to the "postgres" user.
+  db:
+    image: timescale/timescaledb:2.30.0-pg18   # check Docker Hub for the newest patch
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: app                         # created on first start only (empty volume)
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password   # read from a file, so it isn't in "docker inspect"
+      PGDATA: /var/lib/postgresql/18/docker    # data folder; must be inside the db-data mount below
+      # Passwords for every login, also from inside the container (the image's default is "trust"
+      # for the socket and 127.0.0.1). Applied on first start only (empty volume)
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
+    # Needs all three: its own admin password, plus two for the roles the init script creates
+    secrets: [db_admin_password, db_migrator_password, db_app_password]
+    volumes:
+      - db-data:/var/lib/postgresql            # named volume: survives when the container is replaced
+      # Creates the database roles. Runs on first start only. ":ro" = read-only
+      - ./db/init/010-roles.sh:/docker-entrypoint-initdb.d/010-roles.sh:ro
+    networks: [data]                           # no "ports" here: never reachable from outside
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]     # only what's needed to fix ownership and switch user
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # 127.0.0.1 avoids a false "ready" from the temporary server used during first-time setup
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "app"]
+      interval: 5s
+      retries: 20                              # failures in a row before it counts as unhealthy
+
+  # --- Migrations: updates the database schema, then exits --------------------
+  migrate:
+    <<: *hardened
+    image: trikkespor-backend                  # same image as api, which builds it
+    pull_policy: never                         # local image only; never look for it on Docker Hub
+    command: ["migrate"]                       # runs "/api migrate" instead of "/api serve"
+    restart: "no"                              # one-shot job; quoted because bare no can mean false in YAML
+    tmpfs: [/tmp]                              # in-memory scratch space, since the filesystem is read-only
+    environment:
+      DB_HOST: db                              # service names work as hostnames
+      DB_USER: migrator                        # role that may change the schema
+      DB_PASSWORD_FILE: /run/secrets/db_migrator_password
+    secrets: [db_migrator_password]
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }       # wait until the db healthcheck passes
+
+  # --- Backend: Rust API ------------------------------------------------------
+  api:
+    <<: *hardened
+    image: trikkespor-backend                  # name given to the image built below
+    build: ./backend                           # folder containing the Dockerfile
+    tmpfs: [/tmp]
+    environment:
+      BIND_ADDR: 0.0.0.0:8080                  # accept connections from other containers, not just itself
+      DB_HOST: db
+      DB_USER: app_rw                          # can read and write rows, but not change the schema
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+    secrets: [db_app_password]
+    networks: [edge, data]                     # the only link between web and db
+    depends_on:
+      migrate: { condition: service_completed_successfully }   # don't start if a migration failed
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]     # built into the binary: the image has no shell or curl
+      interval: 10s
+
+  # --- Frontend: Caddy serves the React files and forwards /api to the backend -
+  web:
+    <<: *hardened
+    image: trikkespor-frontend
+    build: ./frontend
+    cap_add: [NET_BIND_SERVICE]                # allows ports below 1024 (80 and 443)
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost} # from the shell or .env; "localhost" if unset
+    ports: ["80:80", "443:443"]                # host:container. The only ports open to the outside
+    volumes:
+      - caddy-data:/data                       # TLS certificates, kept between deploys
+      - caddy-config:/config                   # Caddy's saved configuration
+    networks: [edge]                           # can't reach the database directly
+    depends_on:
+      api: { condition: service_healthy }
+
+networks:
+  edge:                                        # web <-> api (empty = default settings)
+  data:                                        # api and migrate <-> db
+    internal: true                             # no route in from or out to the internet
+
+# Storage managed by Docker (empty = default settings)
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
+
+# Files mounted at /run/secrets/<name>, only in services that list them.
+# Keep the secrets/ folder in .gitignore.
+secrets:
+  db_admin_password: { file: ./secrets/db_admin_password.txt }
+  db_migrator_password: { file: ./secrets/db_migrator_password.txt }
+  db_app_password: { file: ./secrets/db_app_password.txt }
