@@ -1,0 +1,3 @@
+# Shortcut: `cargo migrate` runs the migrations against the dev database (debug build)
+[alias]
+migrate = "run -- migrate"

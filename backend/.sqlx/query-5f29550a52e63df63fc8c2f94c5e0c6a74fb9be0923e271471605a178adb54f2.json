@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO location_readings (\n             session_id, time, latitude, longitude, altitude, altitude_msl, speed, bearing,\n             horizontal_accuracy, vertical_accuracy, speed_accuracy, bearing_accuracy\n         )\n         SELECT $1::text, * FROM UNNEST(\n             $2::timestamptz[], $3::float8[], $4::float8[], $5::float8[], $6::float8[],\n             $7::float8[], $8::float8[], $9::float8[], $10::float8[], $11::float8[], $12::float8[]\n         )\n         ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TimestamptzArray",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5f29550a52e63df63fc8c2f94c5e0c6a74fb9be0923e271471605a178adb54f2"
+}

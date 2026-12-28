@@ -26,7 +26,9 @@ pub async fn connect(options: PgConnectOptions, max_connections: u32) -> Result<
                 delay = (delay * 2).min(Duration::from_secs(5));
             }
             Err(e) => {
-                return Err(format!("database not reachable after {ATTEMPTS} attempts: {e}").into());
+                return Err(
+                    format!("database not reachable after {ATTEMPTS} attempts: {e}").into(),
+                );
             }
         }
     }

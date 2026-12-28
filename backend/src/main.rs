@@ -7,7 +7,9 @@
 
 mod config;
 mod db;
+mod error;
 mod healthcheck;
+mod ingest;
 mod routes;
 
 use std::process::ExitCode;
@@ -18,6 +20,7 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    config::load_dev_env(); // debug builds only
     let command = std::env::args().nth(1);
 
     // healthcheck runs every 10 s: keep it quiet and skip logging setup
@@ -49,7 +52,7 @@ async fn main() -> ExitCode {
 
 async fn serve() -> Result<(), Error> {
     let bind_addr = config::bind_addr()?;
-    let pool = db::connect(config::db_options()?, 10).await?;
+    let pool = db::connect(config::db_options(config::Role::App)?, 10).await?;
 
     let listener = tokio::net::TcpListener::bind(bind_addr).await?;
     tracing::info!("listening on {bind_addr}");
@@ -62,7 +65,7 @@ async fn serve() -> Result<(), Error> {
 }
 
 async fn migrate() -> Result<(), Error> {
-    let pool = db::connect(config::db_options()?, 1).await?;
+    let pool = db::connect(config::db_options(config::Role::Migrator)?, 1).await?;
     // Embeds migrations/ at compile time. sqlx records what has run, so repeating is safe.
     sqlx::migrate!().run(&pool).await?;
     tracing::info!("migrations up to date");

@@ -7,9 +7,12 @@ use serde::Serialize;
 use sqlx::PgPool;
 use tower_http::{timeout::TimeoutLayer, trace::TraceLayer};
 
+use crate::ingest;
+
 pub fn router(pool: PgPool) -> Router {
     Router::new()
         .route("/api/health", get(health))
+        .merge(ingest::router())
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
             Duration::from_secs(10),
