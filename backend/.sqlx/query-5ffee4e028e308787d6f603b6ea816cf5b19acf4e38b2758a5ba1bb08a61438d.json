@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT session_id, first_reading, last_reading, motion_count, location_count, other_count, label\n            FROM app.sessions\n            ORDER BY first_reading DESC\n            LIMIT 100\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "session_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "session_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "first_reading",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "first_reading"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "last_reading",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "last_reading"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "motion_count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "motion_count"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "location_count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "location_count"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "other_count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "other_count"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "label"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "5ffee4e028e308787d6f603b6ea816cf5b19acf4e38b2758a5ba1bb08a61438d"
+}

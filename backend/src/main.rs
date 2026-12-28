@@ -9,8 +9,10 @@ mod config;
 mod db;
 mod error;
 mod healthcheck;
+mod helpers;
 mod ingest;
 mod routes;
+mod sessions;
 
 use std::process::ExitCode;
 

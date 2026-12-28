@@ -86,20 +86,26 @@ services:
       interval: 10s
 
   # --- Frontend: Caddy serves the React files and forwards /api to the backend -
+  # Reached through Tailscale Serve, which does HTTPS with a *.ts.net certificate:
+  #   tailscale serve --bg 8081   ->   https://<machine>.<tailnet>.ts.net
+  # Never "tailscale funnel": that opens it to the whole internet.
   web:
     <<: *hardened
     image: trikkespor-frontend
     build: ./frontend
-    cap_add: [NET_BIND_SERVICE]                # allows ports below 1024 (80 and 443)
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-localhost} # from the shell or .env; "localhost" if unset
-    ports: ["80:80", "443:443"]                # host:container. The only ports open to the outside
+      SITE_ADDRESS: ":80"                      # plain HTTP inside; Tailscale Serve does TLS
+    ports: ["127.0.0.1:8081:80"]               # only this machine; the only published port
     volumes:
-      - caddy-data:/data                       # TLS certificates, kept between deploys
+      - caddy-data:/data                       # Caddy's state; writable, since the filesystem is read-only
       - caddy-config:/config                   # Caddy's saved configuration
+      - ./tiles:/srv/map:ro                    # map tiles, fonts and sprites; read-only, not in the image
     networks: [edge]                           # can't reach the database directly
     depends_on:
       api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
 
 networks:
   edge:                                        # web <-> api (empty = default settings)

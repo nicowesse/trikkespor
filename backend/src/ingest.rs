@@ -2,6 +2,7 @@
 //!
 //! - `wire`: the JSON as the app sends it
 //! - `map`:  one reading -> one row, with checks
+//! - 'store': saves the data to Postgres
 
 mod map;
 mod store;
@@ -14,6 +15,7 @@ use std::collections::BTreeMap;
 
 use map::Skipped;
 
+use crate::helpers::check_id;
 use crate::{error::AppError, ingest::map::sort_readings};
 use wire::DataPayload;
 
@@ -37,14 +39,6 @@ async fn ingest(
     tracing::debug!(session_id = %payload.session_id, message_id = payload.message_id, motion = saved.motion, location = saved.location, other = saved.other, "stored push");
 
     Ok(StatusCode::OK)
-}
-
-fn check_id(value: &str, what: &'static str) -> Result<(), AppError> {
-    let n = value.chars().count();
-    if !(1..=64).contains(&n) {
-        return Err(AppError::BadRequest(what));
-    }
-    Ok(())
 }
 
 /// One log line per push for what was skipped: invalid readings at `warn`, ignored ones at `debug`.

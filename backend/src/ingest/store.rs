@@ -40,6 +40,28 @@ pub(super) async fn save(
     let location = insert_location(&mut tx, &push.session_id, &sorted.location).await?;
     let other = insert_other(&mut tx, &push.session_id, &sorted.other).await?;
 
+    if (motion + location + other) > 0 {
+        sqlx::query!(
+            "
+            UPDATE app.sessions
+            SET motion_count   = motion_count + $2,
+                location_count = location_count + $3,
+                other_count    = other_count + $4
+            WHERE session_id = $1
+        ",
+            push.session_id,
+            motion as i64,
+            location as i64,
+            other as i64
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+
+    if let Some(label) = sorted.label() {
+        set_label(&mut tx, &push.session_id, &label).await?;
+    }
+
     tx.commit().await?;
 
     Ok(Saved {
@@ -169,4 +191,20 @@ async fn insert_other(
     .await?;
 
     Ok(result.rows_affected())
+}
+
+async fn set_label(
+    conn: &mut PgConnection,
+    session_id: &str,
+    label: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE app.sessions SET label = COALESCE(label, $2) WHERE session_id = $1",
+        session_id,
+        label
+    )
+    .execute(&mut *conn)
+    .await?;
+
+    Ok(())
 }

@@ -1,4 +1,8 @@
-//! The JSON that Sensor Logger sends with HTTP Push, mirrored exactly. Only serde types, no logic.
+//! The JSON that Sensor Logger sends with HTTP Push. Only serde types, no logic.
+//!
+//! A type error here rejects the whole push, so per-reading fields that might be malformed
+//! (`time`, `accuracy`) stay `serde_json::Value` and `map` checks them per reading.
+//! Fields that are never used (`userId`) are left out.
 
 use serde::Deserialize;
 
@@ -15,8 +19,9 @@ pub(super) struct DataPayload {
 #[serde(rename_all = "camelCase")]
 pub(super) struct ReadingPayload {
     pub(super) name: String,
-    pub(super) time: serde_json::Number,
-    pub(super) accuracy: Option<i16>,
+    #[serde(default)]
+    pub(super) time: serde_json::Value,
+    pub(super) accuracy: Option<serde_json::Value>,
     pub(super) values: serde_json::Value,
 }
 
@@ -156,7 +161,30 @@ mod tests {
         let push = parse(body).expect("should parse");
 
         assert_eq!(push.payload[0].accuracy, None);
-        assert_eq!(push.payload[1].accuracy, Some(3));
+        assert_eq!(push.payload[1].accuracy, Some(json!(3)));
+    }
+
+    #[test]
+    fn leaves_checking_time_and_accuracy_to_map() {
+        // A bad value in one reading must not reject the whole push: map skips that reading
+        let mut body = sample();
+        body["payload"][0]["time"] = json!("soon");
+        body["payload"][0]["accuracy"] = json!("high");
+
+        let push = parse(body).expect("should parse");
+
+        assert_eq!(push.payload[0].time, json!("soon"));
+        assert_eq!(push.payload[0].accuracy, Some(json!("high")));
+    }
+
+    #[test]
+    fn missing_time_becomes_null() {
+        let mut body = sample();
+        remove(&mut body["payload"][0], "time");
+
+        let push = parse(body).expect("should parse");
+
+        assert_eq!(push.payload[0].time, Value::Null);
     }
 
     #[test]
@@ -189,19 +217,5 @@ mod tests {
         let err = parse(body).err().expect("should fail");
 
         assert!(err.to_string().contains("payload"), "wrong error: {err}");
-    }
-
-    /// Documents a trade-off: one reading with a wrongly typed field rejects the whole push.
-    #[test]
-    fn rejects_whole_push_if_one_reading_has_text_accuracy() {
-        let mut body = sample();
-        body["payload"][0]["accuracy"] = "high".into();
-
-        let err = parse(body).err().expect("should fail");
-
-        assert!(
-            err.to_string().contains("invalid type"),
-            "wrong error: {err}"
-        );
     }
 }

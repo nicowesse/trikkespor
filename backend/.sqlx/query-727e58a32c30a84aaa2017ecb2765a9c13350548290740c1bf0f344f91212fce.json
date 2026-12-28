@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE app.sessions\n            SET motion_count   = motion_count + $2,\n                location_count = location_count + $3,\n                other_count    = other_count + $4\n            WHERE session_id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "727e58a32c30a84aaa2017ecb2765a9c13350548290740c1bf0f344f91212fce"
+}

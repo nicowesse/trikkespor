@@ -29,6 +29,10 @@ node_modules/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Tiles ---
+/tiles/
 
 # Commit these on purpose, don't add them here:
 #   backend/Cargo.lock, frontend/package-lock.json   (reproducible builds)

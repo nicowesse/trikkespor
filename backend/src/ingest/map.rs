@@ -112,6 +112,13 @@ pub(super) fn motion_row(
         return Err(MappingError::SensorNotSupported(reading.name.clone()));
     }
 
+    let accuracy = reading
+        .accuracy
+        .as_ref()
+        .and_then(|v| v.as_i64())
+        .and_then(|n| i16::try_from(n).ok())
+        .filter(|v| (0..=3).contains(v));
+
     let time = parse_reading_time(&reading.time)?;
     let XYZSensorPayload { x, y, z } = XYZSensorPayload::deserialize(&reading.values)?;
 
@@ -122,7 +129,7 @@ pub(super) fn motion_row(
         x,
         y,
         z,
-        accuracy: reading.accuracy.filter(|v| (0..=3).contains(v)),
+        accuracy,
     })
 }
 
@@ -202,6 +209,8 @@ pub(super) struct SortedReadings {
     pub(super) skipped: Vec<Skipped>,
 }
 
+const MAX_LABEL_CHARS: usize = 200; // CHECK (length(label) <= 200) on sessions
+
 impl SortedReadings {
     pub(super) fn time_range(&self) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
         Some((self.extract_time().min()?, self.extract_time().max()?))
@@ -213,6 +222,16 @@ impl SortedReadings {
             .map(|row| row.time)
             .chain(self.location.iter().map(|row| row.time))
             .chain(self.other.iter().map(|row| row.time))
+    }
+
+    pub(super) fn label(&self) -> Option<String> {
+        self.other
+            .iter()
+            .filter(|row| row.sensor == "annotation")
+            .filter_map(|row| Some((row.time, row.data.get("text")?.as_str()?.trim())))
+            .filter(|(_, text)| !text.is_empty())
+            .min_by_key(|(time, _)| *time)
+            .map(|(_, text)| text.chars().take(MAX_LABEL_CHARS).collect())
     }
 }
 
@@ -262,7 +281,7 @@ fn keep<T>(
 
 const EARLIEST_NS: i64 = 1_577_836_800 * 1_000_000_000; // 2020-01-01T00:00:00Z
 
-fn parse_reading_time(value: &serde_json::Number) -> Result<DateTime<Utc>, MappingError> {
+fn parse_reading_time(value: &serde_json::Value) -> Result<DateTime<Utc>, MappingError> {
     let nanos = match (value.as_i64(), value.as_f64()) {
         (Some(ns), _) => ns,
         (None, Some(f)) => f as i64,
@@ -289,7 +308,7 @@ mod tests {
     // --- parse_reading_time ------------------------------------------------------------
 
     /// Parses a JSON number the same way serde does for `time` in a push.
-    fn num(raw: &str) -> serde_json::Number {
+    fn num(raw: &str) -> Value {
         serde_json::from_str(raw).expect("valid JSON number")
     }
 
@@ -381,6 +400,25 @@ mod tests {
     }
 
     #[test]
+    fn rejects_time_that_is_not_a_number() {
+        // A number sent as a string is still not a number: the app always sends real numbers
+        for value in [
+            json!("soon"),
+            json!("1698501144401773000"),
+            Value::Null,
+            json!(true),
+            json!([1698501144401773000_i64]),
+            json!({ "ns": 1698501144401773000_i64 }),
+        ] {
+            let result = parse_reading_time(&value);
+            assert!(
+                matches!(result, Err(MappingError::TimeNotANumber)),
+                "{value}: got {result:?}"
+            );
+        }
+    }
+
+    #[test]
     fn time_errors_have_readable_messages() {
         let err = parse_reading_time(&num("946684800000000000")).unwrap_err();
 
@@ -452,6 +490,39 @@ mod tests {
         for accuracy in [-1, 4, 7] {
             let mut json = motion_json();
             json["accuracy"] = accuracy.into();
+
+            let row = motion_row("s1", &reading(json)).expect("still a valid reading");
+
+            assert_eq!(row.accuracy, None, "accuracy {accuracy}");
+        }
+    }
+
+    #[test]
+    fn keeps_a_reading_without_accuracy() {
+        // iOS never sends accuracy, so a missing or null one must not cost the reading
+        let mut with_null = motion_json();
+        with_null["accuracy"] = Value::Null;
+
+        for json in [motion_json(), with_null] {
+            let row = motion_row("s1", &reading(json)).expect("still a valid reading");
+
+            assert_eq!(row.accuracy, None);
+        }
+    }
+
+    #[test]
+    fn drops_accuracy_that_is_not_a_small_integer() {
+        for accuracy in [
+            json!("high"),
+            json!("2"),
+            json!(2.5),
+            json!(true),
+            json!([2]),
+            json!(40000),
+            json!(i64::MAX),
+        ] {
+            let mut json = motion_json();
+            json["accuracy"] = accuracy.clone();
 
             let row = motion_row("s1", &reading(json)).expect("still a valid reading");
 
@@ -1024,6 +1095,31 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_time_that_is_not_a_number_skips_only_that_reading() {
+        // The push from the first curl test: before `time` was a `Value`, serde rejected it whole
+        let mut text_time = motion_json();
+        text_time["time"] = "soon".into();
+        let mut no_time = location_json();
+        no_time.as_object_mut().expect("object").remove("time");
+        let push = push_with(vec![text_time, no_time, motion_json(), other_json()]);
+
+        let sorted = sort_readings(&push);
+
+        assert_eq!(sorted.motion.len(), 1);
+        assert_eq!(sorted.other.len(), 1);
+        assert!(sorted.location.is_empty());
+        assert_eq!(skipped_names(&sorted), ["accelerometer", "location"]);
+        assert!(
+            sorted
+                .skipped
+                .iter()
+                .all(|s| matches!(s.error, MappingError::TimeNotANumber)),
+            "got {:?}",
+            sorted.skipped
+        );
+    }
+
     // --- time_range ----------------------------------------------------------------
 
     /// The same reading at another time: 2023-10-28T13:52:{seconds}Z.
@@ -1119,5 +1215,126 @@ mod tests {
 
         assert_eq!(sorted.skipped.len(), 1);
         assert_eq!(sorted.time_range(), Some((second(2), second(3))));
+    }
+
+    // --- label ---------------------------------------------------------------------
+
+    /// An annotation with the given values, at 2023-10-28T13:52:{seconds}Z.
+    fn annotation_with(values: Value, seconds: i64) -> Value {
+        at_second(
+            json!({
+                "name": "annotation",
+                "time": 0,
+                "values": values
+            }),
+            seconds,
+        )
+    }
+
+    fn annotation(text: &str, seconds: i64) -> Value {
+        annotation_with(
+            json!({ "text": text, "millisecond_press_duration": 120 }),
+            seconds,
+        )
+    }
+
+    fn label_of(readings: Vec<Value>) -> Option<String> {
+        sort_readings(&push_with(readings)).label()
+    }
+
+    #[test]
+    fn has_no_label_without_annotations() {
+        assert_eq!(
+            label_of(vec![motion_json(), location_json(), other_json()]),
+            None
+        );
+    }
+
+    #[test]
+    fn uses_the_annotation_text_as_label() {
+        let label = label_of(vec![motion_json(), annotation("Ljabru → Majorstuen", 5)]);
+
+        assert_eq!(label.as_deref(), Some("Ljabru → Majorstuen"));
+    }
+
+    #[test]
+    fn trims_whitespace_around_the_text() {
+        let label = label_of(vec![annotation("  Line 19\n", 5)]);
+
+        assert_eq!(label.as_deref(), Some("Line 19"));
+    }
+
+    #[test]
+    fn has_no_label_when_every_text_is_blank() {
+        let label = label_of(vec![annotation("", 5), annotation(" \t\n ", 6)]);
+
+        assert_eq!(label, None);
+    }
+
+    #[test]
+    fn a_blank_first_annotation_does_not_hide_a_later_one() {
+        let label = label_of(vec![annotation("   ", 1), annotation("Line 19", 2)]);
+
+        assert_eq!(label.as_deref(), Some("Line 19"));
+    }
+
+    #[test]
+    fn ignores_annotations_without_text_as_a_string() {
+        for values in [
+            json!({}),
+            json!({ "text": null }),
+            json!({ "text": 42 }),
+            json!({ "text": ["Line 19"] }),
+            json!({ "millisecond_press_duration": 120 }),
+        ] {
+            let label = label_of(vec![annotation_with(values.clone(), 5)]);
+
+            assert_eq!(label, None, "{values}");
+        }
+    }
+
+    #[test]
+    fn the_earliest_annotation_wins_in_any_order() {
+        let label = label_of(vec![
+            annotation("third", 30),
+            annotation("first", 10),
+            annotation("second", 20),
+        ]);
+
+        assert_eq!(label.as_deref(), Some("first"));
+    }
+
+    #[test]
+    fn only_annotations_give_a_label() {
+        let mut not_annotation = other_json();
+        not_annotation["values"]["text"] = "from a barometer".into();
+
+        assert_eq!(label_of(vec![not_annotation]), None);
+    }
+
+    #[test]
+    fn a_skipped_annotation_gives_no_label() {
+        let mut too_early = annotation("from 2000", 5);
+        too_early["time"] = 946684800000000000_i64.into(); // year 2000
+
+        assert_eq!(label_of(vec![too_early]), None);
+    }
+
+    #[test]
+    fn keeps_a_label_of_exactly_200_characters() {
+        let text = "ø".repeat(MAX_LABEL_CHARS);
+
+        let label = label_of(vec![annotation(&text, 5)]);
+
+        assert_eq!(label, Some(text));
+    }
+
+    #[test]
+    fn cuts_a_long_label_to_200_characters_not_bytes() {
+        // The database CHECK counts characters; "ø" is 2 bytes, so a byte limit would cut too much
+        let label = label_of(vec![annotation(&"ø".repeat(250), 5)]).expect("a label");
+
+        assert_eq!(label.chars().count(), MAX_LABEL_CHARS);
+        assert!(label.chars().all(|c| c == 'ø'), "got {label}");
     }
 }

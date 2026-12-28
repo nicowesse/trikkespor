@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.sessions SET label = COALESCE(label, $2) WHERE session_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc23de9bcf49563fa4bd7058387ac1c28f23c7e07024ea573319394c33e13ae5"
+}
