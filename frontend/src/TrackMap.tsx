@@ -26,7 +26,7 @@ const flavor = 'grayscale'
 const hiddenLayers = ['pois']
 
 const colors = {
-  low: 'hsl(80 85% 55%)',
+  low: 'hsl(120 85% 55%)',
   high: 'hsl(0 80% 55%)',
   missing: 'hsl(220 10% 65%)',
   casing: 'hsl(0 0% 100%)',
@@ -57,9 +57,10 @@ const mapStyle: StyleSpecification = {
 
 export default function TrackMap({ track }: { track: Track }) {
   const { bounds, low, high, geojson } = useMemo(() => {
+    const pieces = 8
     const smoothed = smooth(
       track.segments.map((s) => s.accel_rms),
-      6,
+      pieces,
     )
     const accel = smoothed.filter((v): v is number => v !== null).sort((a, b) => a - b)
 
@@ -67,7 +68,6 @@ export default function TrackMap({ track }: { track: Track }) {
     let high = percentile(accel, 0.95)
     if (!(high > low)) [low, high] = [0, 1]
 
-    const pieces = 6
     const features = track.segments.flatMap((s, i) => {
       const v = smoothed[i]
       const start = v === null ? null : (v + (smoothed[i - 1] ?? v)) / 2
@@ -109,7 +109,7 @@ export default function TrackMap({ track }: { track: Track }) {
       mapStyle={mapStyle}
       maxBounds={[10.4, 59.8, 11.1, 60.05]}
     >
-      <Source id="track" type="geojson" data={geojson}>
+      <Source id="track" type="geojson" data={geojson} tolerance={0}>
         <Layer
           id="track-casing"
           type="line"

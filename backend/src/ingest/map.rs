@@ -4,6 +4,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Deserialize;
 
+use crate::helpers::MAX_LABEL_CHARS;
 use crate::ingest::DataPayload;
 
 use super::wire::{LocationPayload, ReadingPayload, XYZSensorPayload};
@@ -208,8 +209,6 @@ pub(super) struct SortedReadings {
     pub(super) other: Vec<OtherRow>,
     pub(super) skipped: Vec<Skipped>,
 }
-
-const MAX_LABEL_CHARS: usize = 200; // CHECK (length(label) <= 200) on sessions
 
 impl SortedReadings {
     pub(super) fn time_range(&self) -> Option<(DateTime<Utc>, DateTime<Utc>)> {

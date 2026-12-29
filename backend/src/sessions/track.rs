@@ -49,7 +49,7 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             a.accel_rms
         FROM points p
         CROSS JOIN LATERAL (
-            SELECT sqrt(avg(x*x + y*y + z*z)) AS accel_rms
+            SELECT sqrt(avg(1.0*x*x + 2.0*y*y)) AS accel_rms
             FROM app.motion_readings m
             WHERE m.session_id = $1
             AND m.sensor = 'accelerometer'

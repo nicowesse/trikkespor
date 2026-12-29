@@ -42,3 +42,19 @@ export async function fetchTrack(sessionId: string, signal?: AbortSignal): Promi
 
   return track
 }
+
+export async function renameSession(
+  sessionId: string,
+  label: string | null,
+): Promise<SessionSummary> {
+  const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label }),
+  })
+
+  if (!res.ok)
+    throw new Error((await res.text()) || `PATCH /api/sessions/${sessionId}: ${res.status}`)
+
+  return res.json()
+}

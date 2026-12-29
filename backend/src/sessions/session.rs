@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 pub(super) async fn exists(pool: &PgPool, session_id: &str) -> Result<bool, sqlx::Error> {
@@ -42,4 +42,27 @@ pub(super) async fn list(pool: &PgPool) -> Result<SessionList, sqlx::Error> {
     .await?;
 
     Ok(SessionList { sessions })
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct RenamePayload {
+    pub(super) label: Option<String>,
+}
+
+pub(super) async fn rename(
+    pool: &PgPool,
+    session_id: &str,
+    label: Option<&str>,
+) -> Result<Option<Summary>, sqlx::Error> {
+    sqlx::query_as!(
+        Summary,
+        "UPDATE app.sessions SET label = $2 WHERE session_id = $1
+         RETURNING session_id, first_reading, last_reading,
+                   motion_count, location_count, other_count, label",
+        session_id,
+        label
+    )
+    .fetch_optional(pool)
+    .await
 }
