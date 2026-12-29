@@ -21,6 +21,7 @@ export const spline = {
   tension: 0,
 }
 
+export const snapping = { enabled: true, keepRight: true }
 export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.5, maxSize: 1.5 }
 
 const origin = window.location.origin

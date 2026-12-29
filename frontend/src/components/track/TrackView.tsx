@@ -4,6 +4,7 @@ import { fetchTrack, fetchTramTracks, type Track } from '../../api'
 import { useFetch, type FetchState } from '../../hooks/useFetch'
 import Pill from '../Pill'
 import { snapToTracks } from './snap'
+import { snapping } from './style'
 import TrackMap from './TrackMap'
 
 export default function TrackView({ sessionId }: { sessionId: string | null }) {
@@ -16,7 +17,10 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
   const track = state.status === 'ok' ? state.data : undefined
   const tracks = tramTracks.status === 'ok' ? tramTracks.data : undefined
   const snapped = useMemo(
-    () => (track && tracks ? { ...track, segments: snapToTracks(track.segments, tracks) } : track),
+    () =>
+      snapping.enabled && track && tracks
+        ? { ...track, segments: snapToTracks(track.segments, tracks, snapping) }
+        : track,
     [track, tracks],
   )
 
