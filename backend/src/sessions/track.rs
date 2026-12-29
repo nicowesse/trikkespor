@@ -48,12 +48,12 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             WHERE session_id = $1
             WINDOW w AS (ORDER BY time)
         )
-        SELECT p.time as "start!",
-            p.next_time as "end!",
-            p.longitude as "longitude!",
-            p.latitude as "latitude!",
-            p.next_longitude as "next_longitude!",
-            p.next_latitude as "next_latitude!",
+        SELECT p.time AS "start!",
+            p.next_time AS "end!",
+            p.longitude AS "longitude!",
+            p.latitude AS "latitude!",
+            p.next_longitude AS "next_longitude!",
+            p.next_latitude AS "next_latitude!",
             a.roughness
         FROM points p
         CROSS JOIN LATERAL (
