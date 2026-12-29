@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 
 import { fetchTrack, fetchTramTracks, type Track } from '../../api'
+import { useAnimatedValue } from '../../hooks/useAnimatedValue'
 import { useFetch, type FetchState } from '../../hooks/useFetch'
 import Pill from '../Pill'
 import MapToolbar, { type LineStyle, type WidthStyle } from './MapToolbar'
-import { snapToTracks } from './snap'
-import { snapping } from './style'
+import { slideTrack, snapToTracks } from './snap'
+import { slideDuration, snapping } from './style'
 import TrackMap from './TrackMap'
 
 export default function TrackView({ sessionId }: { sessionId: string | null }) {
@@ -28,6 +29,12 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
     [track, tracks],
   )
 
+  const progress = useAnimatedValue(isSnapped ? 1 : 0, slideDuration)
+  const shown = useMemo(
+    () => (track && snapped ? slideTrack(track, snapped, progress) : undefined),
+    [track, snapped, progress],
+  )
+
   const notice = sessionId
     ? (getNotice(state) ??
       (tramTracks.status === 'error'
@@ -37,7 +44,12 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
 
   return (
     <div className="relative size-full">
-      <TrackMap track={isSnapped ? snapped : track} lineStyle={lineStyle} widthStyle={widthStyle} />
+      <TrackMap
+        track={shown}
+        moving={progress > 0 && progress < 1}
+        lineStyle={lineStyle}
+        widthStyle={widthStyle}
+      />
       {track && (
         <MapToolbar
           lineStyle={lineStyle}

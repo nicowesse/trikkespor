@@ -1,4 +1,4 @@
-import type { Coordinate, Segment } from '../../api'
+import type { Coordinate, Segment, Track } from '../../api'
 
 type Point = [x: number, y: number]
 type Rail = { a: Point; b: Point; from: number; to: number; line: number; length: number }
@@ -346,4 +346,23 @@ function isRightOf(other: Candidate, c: Candidate, heading: Point): boolean {
   const offset: Point = [other.point[0] - c.point[0], other.point[1] - c.point[1]]
   const gap = dot(offset, [heading[1], -heading[0]])
   return gap > PARALLEL_GAP.min && gap < PARALLEL_GAP.max
+}
+
+// The track part of the way from raw (0) to snapped (1)
+export function slideTrack(raw: Track, snapped: Track, progress: number): Track {
+  if (progress === 0) return raw
+  if (progress === 1) return snapped
+
+  const between = (a: Coordinate, b: Coordinate): Coordinate => [
+    a[0] + (b[0] - a[0]) * progress,
+    a[1] + (b[1] - a[1]) * progress,
+  ]
+  return {
+    ...raw,
+    segments: raw.segments.map((s, i) => ({
+      ...s,
+      from: between(s.from, snapped.segments[i].from),
+      to: between(s.to, snapped.segments[i].to),
+    })),
+  }
 }

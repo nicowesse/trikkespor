@@ -29,6 +29,7 @@ type TrackFeatures = FeatureCollection<
 >
 
 const PIECES = 8
+const PIECES_WHILE_MOVING = 2
 
 function getEdges(
   values: (number | null)[],
@@ -39,9 +40,9 @@ function getEdges(
   return [percentile(vals, lowerPercentile) || 0, percentile(vals, upperPercentile) || 1]
 }
 
-type Props = { track?: Track; lineStyle: LineStyle; widthStyle: WidthStyle }
+type Props = { track?: Track; moving: boolean; lineStyle: LineStyle; widthStyle: WidthStyle }
 
-export default function TrackMap({ track, lineStyle, widthStyle }: Props) {
+export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props) {
   const { bounds, low, high, forwardsLimit, geojson, arrowGeoJson } = useMemo(() => {
     const segments = track?.segments ?? []
 
@@ -71,10 +72,16 @@ export default function TrackMap({ track, lineStyle, widthStyle }: Props) {
       low,
       high,
       forwardsLimit,
-      geojson: toGeoJson(segments, smoothed_roughness, smoothed_forwards, smoothed_speed),
-      arrowGeoJson: toArrows(segments),
+      geojson: toGeoJson(
+        segments,
+        smoothed_roughness,
+        smoothed_forwards,
+        smoothed_speed,
+        moving ? PIECES_WHILE_MOVING : PIECES,
+      ),
+      arrowGeoJson: toArrows(moving ? [] : segments),
     }
-  }, [track])
+  }, [track, moving])
 
   const mapRef = useRef<MapRef>(null)
   const shownSession = useRef<string | null>(null)
@@ -167,6 +174,7 @@ function toGeoJson(
   roughness: (number | null)[],
   forwards: (number | null)[],
   speed: (number | null)[],
+  pieces: number,
 ): TrackFeatures {
   const features = segments.flatMap((s, i) => {
     const [startRoughness, endRoughness] = endValues(roughness, i)
@@ -176,9 +184,9 @@ function toGeoJson(
     const p0 = segments[i - 1]?.from ?? s.from
     const p3 = segments[i + 1]?.to ?? s.to
 
-    return Array.from({ length: PIECES }, (_, k) => {
-      const t0 = k / PIECES
-      const t1 = (k + 1) / PIECES
+    return Array.from({ length: pieces }, (_, k) => {
+      const t0 = k / pieces
+      const t1 = (k + 1) / pieces
       return {
         type: 'Feature' as const,
         geometry: {
