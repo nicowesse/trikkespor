@@ -68,3 +68,11 @@ export async function renameSession(
 export function fetchHealth(signal?: AbortSignal): Promise<{ status: string }> {
   return request('/api/health', { signal })
 }
+
+export async function fetchTramTracks(signal?: AbortSignal): Promise<Coordinate[][]> {
+  const { geometry } = await request<{ geometry: { coordinates: Coordinate[][] } }>(
+    '/map/trams.geojson',
+    { signal },
+  )
+  return geometry.coordinates
+}
