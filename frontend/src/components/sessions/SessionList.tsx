@@ -35,7 +35,7 @@ export default function SessionList({ selectedId, onSelect }: Props) {
         return (
           <li
             key={s.session_id}
-            className={`relative grid grid-cols-2 gap-3 rounded-md border bg-gray-100 px-4 py-4 transition-all duration-200 hover:bg-gray-100 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-400 ${selected ? 'border-gray-300' : 'border-transparent'}`}
+            className={`relative grid grid-cols-2 gap-3 rounded-md border bg-gray-50 px-4 py-4 transition-all duration-200 hover:bg-gray-100 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-400 ${selected ? 'border-gray-300' : 'border-transparent'}`}
           >
             <button
               type="button"
