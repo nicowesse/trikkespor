@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './maplibreSetup'
 
-import type { Track } from '../../api'
+import type { Segment, Track } from '../../api'
 import {
   boundsOf,
   lerpValue,
@@ -19,6 +19,8 @@ import { colors, lineWidths, mapStyle, spline } from './style'
 
 type TrackFeatures = FeatureCollection<LineString, { value: number | null }>
 
+const PIECES = 8
+
 export default function TrackMap({ track }: { track: Track }) {
   const { bounds, low, high, geojson } = useMemo(() => {
     const smoothed = smooth(
@@ -31,38 +33,12 @@ export default function TrackMap({ track }: { track: Track }) {
     let high = percentile(values, 0.95)
     if (!(high > low)) [low, high] = [0, 1]
 
-    const pieces = 8
-    const features = track.segments.flatMap((s, i) => {
-      const v = smoothed[i]
-      const start = v === null ? null : (v + (smoothed[i - 1] ?? v)) / 2
-      const end = v === null ? null : (v + (smoothed[i + 1] ?? v)) / 2
-
-      const p0 = track.segments[i - 1]?.from ?? s.from
-      const p3 = track.segments[i + 1]?.to ?? s.to
-
-      return Array.from({ length: pieces }, (_, k) => {
-        const t0 = k / pieces
-        const t1 = (k + 1) / pieces
-        return {
-          type: 'Feature' as const,
-          geometry: {
-            type: 'LineString' as const,
-            coordinates: [
-              smoothPoint(p0, s.from, s.to, p3, t0, spline.smoothing, spline.tension),
-              smoothPoint(p0, s.from, s.to, p3, t1, spline.smoothing, spline.tension),
-            ],
-          },
-          properties: { value: lerpValue(start, end, (t0 + t1) / 2) },
-        }
-      })
-    })
-
-    const geojson: TrackFeatures = {
-      type: 'FeatureCollection',
-      features,
+    return {
+      bounds: boundsOf(track.segments),
+      low,
+      high,
+      geojson: toGeoJson(track.segments, smoothed),
     }
-
-    return { bounds: boundsOf(track.segments), low, high, geojson }
   }, [track])
 
   const range = { low, high }
@@ -95,4 +71,33 @@ export default function TrackMap({ track }: { track: Track }) {
       </Source>
     </Map>
   )
+}
+
+function toGeoJson(segments: Segment[], roughness: (number | null)[]): TrackFeatures {
+  const features = segments.flatMap((s, i) => {
+    const current = roughness[i]
+    const startRoughness = current === null ? null : (current + (roughness[i - 1] ?? current)) / 2
+    const endRoughness = current === null ? null : (current + (roughness[i + 1] ?? current)) / 2
+
+    const p0 = segments[i - 1]?.from ?? s.from
+    const p3 = segments[i + 1]?.to ?? s.to
+
+    return Array.from({ length: PIECES }, (_, k) => {
+      const t0 = k / PIECES
+      const t1 = (k + 1) / PIECES
+      return {
+        type: 'Feature' as const,
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: [
+            smoothPoint(p0, s.from, s.to, p3, t0, spline.smoothing, spline.tension),
+            smoothPoint(p0, s.from, s.to, p3, t1, spline.smoothing, spline.tension),
+          ],
+        },
+        properties: { value: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2) },
+      }
+    })
+  })
+
+  return { type: 'FeatureCollection', features }
 }
