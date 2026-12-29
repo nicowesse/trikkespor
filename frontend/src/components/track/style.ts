@@ -16,6 +16,8 @@ export const colors = {
 }
 
 export const lineWidths = { min: 3, max: 12 }
+// In m/s, like the data. The typical speed gets the middle line width
+export const speeds = { typical: 20 / 3.6, top: 70 / 3.6 }
 export const spline = {
   smoothing: 0.8,
   tension: 0,
@@ -64,9 +66,11 @@ export const mapStyle: StyleSpecification = {
 }
 
 type Range = { low: number; high: number }
+type WidthRange = Range & { middle: number }
 
 export function lineWidth(
-  { low, high }: Range,
+  property: 'speed' | 'roughness',
+  { low, middle, high }: WidthRange,
   minWidth: number,
   maxWidth: number,
   offset: number = 0,
@@ -74,15 +78,17 @@ export function lineWidth(
   return [
     'interpolate',
     ['linear'],
-    ['coalesce', ['get', 'value'], low],
+    ['coalesce', ['get', property], low],
     low,
     minWidth + offset,
+    middle,
+    (minWidth + maxWidth) / 2 + offset,
     high,
     maxWidth + offset,
   ]
 }
 
-export function lineColor(
+export function roughnessLineColor(
   { low, high }: Range,
   lowColor: string,
   highColor: string,
@@ -90,9 +96,9 @@ export function lineColor(
 ): ExpressionSpecification {
   return [
     'case',
-    ['==', ['get', 'value'], null],
+    ['==', ['get', 'roughness'], null],
     missing,
-    ['interpolate-hcl', ['linear'], ['get', 'value'], low, lowColor, high, highColor],
+    ['interpolate-hcl', ['linear'], ['get', 'roughness'], low, lowColor, high, highColor],
   ]
 }
 

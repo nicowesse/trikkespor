@@ -8,6 +8,7 @@ import './maplibreSetup'
 import type { Segment, Track } from '../../api'
 import { arrowImage, toArrows } from './arrows'
 import { boundsOf, lerpValue, percentile, smooth, smoothPoint } from './helpers'
+import type { LineStyle, WidthStyle } from './MapToolbar'
 import {
   accelerationLineColor,
   arrows,
@@ -17,12 +18,14 @@ import {
   lineWidth,
   lineWidths,
   mapStyle,
+  roughnessLineColor,
+  speeds,
   spline,
 } from './style'
 
 type TrackFeatures = FeatureCollection<
   LineString,
-  { value: number | null; forwards: number | null }
+  { roughness: number | null; forwards: number | null; speed: number | null }
 >
 
 const PIECES = 8
@@ -36,7 +39,9 @@ function getEdges(
   return [percentile(vals, lowerPercentile) || 0, percentile(vals, upperPercentile) || 1]
 }
 
-export default function TrackMap({ track }: { track?: Track }) {
+type Props = { track?: Track; lineStyle: LineStyle; widthStyle: WidthStyle }
+
+export default function TrackMap({ track, lineStyle, widthStyle }: Props) {
   const { bounds, low, high, forwardsLimit, geojson, arrowGeoJson } = useMemo(() => {
     const segments = track?.segments ?? []
 
@@ -56,23 +61,49 @@ export default function TrackMap({ track }: { track?: Track }) {
       smoothed_forwards.map((v) => (v === null ? null : Math.abs(v))),
     )
 
+    const smoothed_speed = smooth(
+      segments.map((s) => s.speed),
+      4,
+    )
+
     return {
       bounds: segments.length > 0 ? boundsOf(segments) : defaultBounds,
       low,
       high,
       forwardsLimit,
-      geojson: toGeoJson(segments, smoothed_roughness, smoothed_forwards),
+      geojson: toGeoJson(segments, smoothed_roughness, smoothed_forwards, smoothed_speed),
       arrowGeoJson: toArrows(segments),
     }
   }, [track])
 
   const mapRef = useRef<MapRef>(null)
+  const shownSession = useRef<string | null>(null)
 
   useEffect(() => {
-    if (track?.segments.length) mapRef.current?.fitBounds(bounds, { padding: 120 })
+    // Only when the session changes, so that switching snapping keeps the view
+    if (!mapRef.current || !track?.segments.length || track.session_id === shownSession.current)
+      return
+
+    shownSession.current = track.session_id
+    mapRef.current.fitBounds(bounds, { padding: 120 })
   }, [track, bounds])
 
   const range = { low, high }
+  const widthRange =
+    widthStyle === 'speed'
+      ? { low: 0, middle: speeds.typical, high: speeds.top }
+      : { low, middle: (low + high) / 2, high }
+
+  const lineColors = {
+    roughness: roughnessLineColor(range, colors.low, colors.high, colors.missing),
+    acceleration: accelerationLineColor(
+      forwardsLimit,
+      colors.accelerating,
+      colors.steady,
+      colors.braking,
+      colors.missing,
+    ),
+  }
 
   return (
     <Map
@@ -88,7 +119,7 @@ export default function TrackMap({ track }: { track?: Track }) {
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-width': lineWidth(range, lineWidths.min, lineWidths.max, 3),
+            'line-width': lineWidth(widthStyle, widthRange, lineWidths.min, lineWidths.max, 3),
             'line-color': colors.casing,
           }}
         />
@@ -97,14 +128,8 @@ export default function TrackMap({ track }: { track?: Track }) {
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-width': lineWidth(range, lineWidths.min, lineWidths.max),
-            'line-color': accelerationLineColor(
-              forwardsLimit,
-              colors.accelerating,
-              colors.steady,
-              colors.braking,
-              colors.missing,
-            ),
+            'line-width': lineWidth(widthStyle, widthRange, lineWidths.min, lineWidths.max),
+            'line-color': lineColors[lineStyle],
           }}
         />
       </Source>
@@ -141,10 +166,12 @@ function toGeoJson(
   segments: Segment[],
   roughness: (number | null)[],
   forwards: (number | null)[],
+  speed: (number | null)[],
 ): TrackFeatures {
   const features = segments.flatMap((s, i) => {
     const [startRoughness, endRoughness] = endValues(roughness, i)
     const [startForwards, endForwards] = endValues(forwards, i)
+    const [startSpeed, endSpeed] = endValues(speed, i)
 
     const p0 = segments[i - 1]?.from ?? s.from
     const p3 = segments[i + 1]?.to ?? s.to
@@ -162,8 +189,9 @@ function toGeoJson(
           ],
         },
         properties: {
-          value: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2),
+          roughness: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2),
           forwards: lerpValue(startForwards, endForwards, (t0 + t1) / 2),
+          speed: lerpValue(startSpeed, endSpeed, (t0 + t1) / 2),
         },
       }
     })

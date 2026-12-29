@@ -48,6 +48,7 @@ export type Segment = {
   roughness: number | null
   sideways_motion: number | null
   forwards_motion: number | null
+  speed: number | null
 }
 
 export async function fetchTrack(sessionId: string, signal?: AbortSignal): Promise<Track> {

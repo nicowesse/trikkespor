@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        WITH points AS (\n            SELECT time, longitude, latitude,\n                LEAD(time)      OVER w AS next_time,\n                LEAD(longitude) OVER w AS next_longitude,\n                LEAD(latitude)  OVER w AS next_latitude\n            FROM app.location_readings\n            WHERE session_id = $1\n            WINDOW w AS (ORDER BY time)\n        )\n        SELECT p.time AS \"start!\",\n            p.next_time AS \"end!\",\n            p.longitude AS \"longitude!\",\n            p.latitude AS \"latitude!\",\n            p.next_longitude AS \"next_longitude!\",\n            p.next_latitude AS \"next_latitude!\",\n            calculations.roughness,\n            calculations.sideways_motion,\n            calculations.forwards_motion\n        FROM points p\n        CROSS JOIN LATERAL (\n            SELECT sqrt(avg($3 * x * x + $2 * y * y)) AS roughness,\n                avg(x) AS sideways_motion,\n                avg(y) AS forwards_motion\n            FROM app.motion_readings m\n            WHERE m.session_id = $1\n            AND m.sensor = 'accelerometer'\n            AND m.time >= p.time AND m.time < p.next_time\n        ) AS calculations\n        WHERE p.next_time IS NOT NULL\n        ORDER BY p.time\n    ",
+  "query": "\n        WITH points AS (\n            SELECT time, longitude, latitude, speed,\n                LEAD(time)      OVER w AS next_time,\n                LEAD(longitude) OVER w AS next_longitude,\n                LEAD(latitude)  OVER w AS next_latitude\n            FROM app.location_readings\n            WHERE session_id = $1\n            WINDOW w AS (ORDER BY time)\n        )\n        SELECT p.time AS \"start!\",\n            p.next_time AS \"end!\",\n            p.longitude AS \"longitude!\",\n            p.latitude AS \"latitude!\",\n            p.next_longitude AS \"next_longitude!\",\n            p.next_latitude AS \"next_latitude!\",\n            calculations.roughness,\n            calculations.sideways_motion,\n            calculations.forwards_motion,\n            CASE WHEN p.speed >= 0 THEN p.speed END AS speed\n        FROM points p\n        CROSS JOIN LATERAL (\n            SELECT sqrt(avg($3 * x * x + $2 * y * y)) AS roughness,\n                avg(x) AS sideways_motion,\n                avg(y) AS forwards_motion\n            FROM app.motion_readings m\n            WHERE m.session_id = $1\n            AND m.sensor = 'accelerometer'\n            AND m.time >= p.time AND m.time < p.next_time\n        ) AS calculations\n        WHERE p.next_time IS NOT NULL\n        ORDER BY p.time\n    ",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,12 @@
         "name": "forwards_motion",
         "type_info": "Float8",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "speed",
+        "type_info": "Float8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -89,8 +95,9 @@
       null,
       null,
       null,
+      null,
       null
     ]
   },
-  "hash": "df16b05f838b4d97555d7bc14d52142e892e947aa00dc391756e188f28819ab2"
+  "hash": "3830120b7af301e666fff2329f4fc99cd82e048314df5776ff1927321e9bb769"
 }

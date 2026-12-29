@@ -19,6 +19,7 @@ pub(super) struct Segment {
     pub(super) roughness: Option<f64>,
     pub(super) sideways_motion: Option<f64>,
     pub(super) forwards_motion: Option<f64>,
+    pub(super) speed: Option<f64>,
 }
 
 /// We assume the phone is laid flat with the top pointing forward
@@ -31,7 +32,7 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
     query!(
         r#"
         WITH points AS (
-            SELECT time, longitude, latitude,
+            SELECT time, longitude, latitude, speed,
                 LEAD(time)      OVER w AS next_time,
                 LEAD(longitude) OVER w AS next_longitude,
                 LEAD(latitude)  OVER w AS next_latitude
@@ -47,7 +48,8 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             p.next_latitude AS "next_latitude!",
             calculations.roughness,
             calculations.sideways_motion,
-            calculations.forwards_motion
+            calculations.forwards_motion,
+            CASE WHEN p.speed >= 0 THEN p.speed END AS speed
         FROM points p
         CROSS JOIN LATERAL (
             SELECT sqrt(avg($3 * x * x + $2 * y * y)) AS roughness,
@@ -73,6 +75,7 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
         roughness: r.roughness,
         sideways_motion: r.sideways_motion,
         forwards_motion: r.forwards_motion,
+        speed: r.speed,
     })
     .fetch_all(pool)
     .await
