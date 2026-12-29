@@ -134,9 +134,10 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-width': lineWidth(widthStyle, widthRange, lineWidths.min, lineWidths.max, 3),
+            'line-width': lineWidth(widthStyle, widthRange, lineWidths.min, lineWidths.max, 4),
             'line-color': colors.casing,
           }}
+          beforeId="tram-stops"
         />
         <Layer
           id="track-line"
@@ -146,6 +147,7 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
             'line-width': lineWidth(widthStyle, widthRange, lineWidths.min, lineWidths.max),
             'line-color': lineColors[lineStyle],
           }}
+          beforeId="tram-stops"
         />
       </Source>
 
@@ -171,6 +173,7 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
             ],
             'symbol-sort-key': ['-', ['get', 'strength']],
           }}
+          beforeId="tram-stops"
         />
       </Source>
     </Map>

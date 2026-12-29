@@ -33,8 +33,21 @@ export const snapping = { enabled: true, keepRight: true }
 export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.5, maxSize: 1.5 }
 
 const origin = window.location.origin
-const hiddenLayers = ['pois']
-const flavor = 'grayscale'
+const features = {
+  labels: /label|^places_/,
+  pois: /^pois$/,
+  roadSigns: /^roads_(oneway|shields)$/,
+  buildings: /^buildings$/,
+  landuse: /^(landuse_|landcover$)/,
+  rail: /^roads_rail$/,
+  boundaries: /^boundaries/,
+}
+const hidden: (keyof typeof features)[] = ['labels', 'pois', 'roadSigns']
+const flavor = 'white'
+
+const baseLayers = layers('protomaps', namedFlavor(flavor), { lang: 'nb' }).filter(
+  (l) => !hidden.some((feature) => features[feature].test(l.id)),
+)
 
 // Coordinate-bounds of Oslo
 export const defaultBounds: [Coordinate, Coordinate] = [
@@ -53,6 +66,41 @@ const tramLayer: LayerSpecification = {
   },
 }
 
+const tramStopLayers: LayerSpecification[] = [
+  {
+    id: 'tram-stops',
+    type: 'circle',
+    source: 'protomaps',
+    'source-layer': 'pois',
+    filter: ['==', ['get', 'kind'], 'tram_stop'],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 7],
+      'circle-color': colors.casing,
+      'circle-stroke-color': colors.tram,
+      'circle-stroke-width': 2,
+    },
+  },
+  {
+    id: 'tram-stop-names',
+    type: 'symbol',
+    source: 'protomaps',
+    'source-layer': 'pois',
+    filter: ['==', ['get', 'kind'], 'tram_stop'],
+    layout: {
+      'text-field': ['get', 'name'],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': 12,
+      'text-offset': [0, 0.8],
+      'text-anchor': 'top',
+    },
+    paint: {
+      'text-color': colors.arrow,
+      'text-halo-color': colors.casing,
+      'text-halo-width': 1.5,
+    },
+  },
+]
+
 export const mapStyle: StyleSpecification = {
   version: 8,
   glyphs: `${origin}/map/fonts/{fontstack}/{range}.pbf`,
@@ -66,9 +114,12 @@ export const mapStyle: StyleSpecification = {
     },
     trams: { type: 'geojson', data: `${origin}/map/trams.geojson` },
   },
-  layers: layers('protomaps', namedFlavor(flavor), { lang: 'nb' })
-    .filter((l) => !hiddenLayers.includes(l.id))
-    .flatMap((l) => (l.id === 'address_label' ? [tramLayer, l] : [l])),
+  layers: [
+    ...baseLayers.filter((l) => l.type !== 'symbol'),
+    tramLayer,
+    ...baseLayers.filter((l) => l.type === 'symbol'),
+    ...tramStopLayers,
+  ],
 }
 
 type Range = { low: number; high: number }

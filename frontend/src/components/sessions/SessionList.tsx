@@ -35,7 +35,7 @@ export default function SessionList({ selectedId, onSelect }: Props) {
         return (
           <li
             key={s.session_id}
-            className={`relative flex flex-col gap-3 rounded-md border-2 px-4 py-4 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-400 ${selected ? 'border-gray-300 bg-blue-50' : 'border-gray-200 bg-white'}`}
+            className={`relative grid grid-cols-2 gap-3 rounded-md border-2 px-4 py-4 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-400 ${selected ? 'border-gray-300 bg-blue-50' : 'border-gray-200 bg-white'}`}
           >
             <button
               type="button"
@@ -44,7 +44,7 @@ export default function SessionList({ selectedId, onSelect }: Props) {
               aria-label={`Show ${s.label ?? s.session_id.substring(0, 8)}`}
               className="absolute inset-0 z-5 cursor-pointer rounded-md outline-none"
             />
-            <Field label="Session">
+            <Field label="Trip">
               <LabelInput session={s} onSaved={replaceSession} />
             </Field>
 

@@ -36,7 +36,7 @@ export default function App() {
 
   return (
     <main className="flex h-dvh w-full flex-row font-sans">
-      <aside className="w-96 shrink-0 overflow-y-auto border-r border-gray-200 p-4">
+      <aside className="w-112 shrink-0 overflow-y-auto border-r border-gray-200 p-4">
         <header className="flex justify-between py-10 pt-6">
           <h1 className="text-4xl">Trikkespor</h1>
           <div className="text-4xl">
