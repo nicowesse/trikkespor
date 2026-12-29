@@ -65,10 +65,12 @@ export default function SessionCard({
       </Field>
 
       <Field label="Time Range">
-        <span className="text-xs">
-          {new Date(session.first_reading).toLocaleString('nb-NO', dateOptions)}
+        <span className="block text-xs">
+          {new Date(session.first_reading).toLocaleString('nb-NO', { dateStyle: 'long' })}
+          <br />
+          {new Date(session.first_reading).toLocaleString('nb-NO', { timeStyle: 'short' })}
           {' → '}
-          {new Date(session.last_reading).toLocaleString('nb-NO', { timeStyle: 'short' })}(
+          {new Date(session.last_reading).toLocaleString('nb-NO', { timeStyle: 'short' })} (
           {formatDuration(new Date(session.first_reading), new Date(session.last_reading))})
         </span>
       </Field>

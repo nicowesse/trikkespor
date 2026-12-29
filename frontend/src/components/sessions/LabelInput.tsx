@@ -50,7 +50,7 @@ export default function LabelInput({
           e.currentTarget.blur()
         }
       }}
-      className={`relative z-10 w-full rounded border bg-transparent px-0 py-1 text-sm transition-all duration-100 hover:bg-white hover:px-2 focus:bg-white focus:px-2 focus:outline-none ${error ? 'border-red-400' : 'border-transparent hover:border-gray-300 focus:border-gray-400'}`}
+      className={`relative z-10 w-full rounded bg-transparent px-0 py-1 text-sm transition-all duration-100 hover:bg-white hover:px-2 focus:bg-white focus:px-2 focus:outline-none ${error ? 'border-red-400' : 'border-transparent focus:bg-gray-200'}`}
     />
   )
 }

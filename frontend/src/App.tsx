@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { fetchHealth, HttpError } from './api'
+import Logo from './components/Logo'
 import SessionList from './components/sessions/SessionList'
 import TrackView from './components/track/TrackView'
 import { useFetch, type FetchState } from './hooks/useFetch'
@@ -38,21 +39,7 @@ export default function App() {
     <main className="flex h-dvh w-full flex-row font-sans">
       <aside className="w-md shrink-0 overflow-y-auto border-r border-gray-200 p-4">
         <header className="py-10 pt-6">
-          <h1 className="text-center text-4xl">
-            <span aria-hidden="true">Tr</span>
-            <span className="sr-only">Trikkespor</span>
-            <span className="group relative inline-block" role="status" tabIndex={0}>
-              <span aria-hidden="true">ı</span>
-              <span
-                className={`absolute top-[0.26em] left-1/2 size-[0.15em] -translate-1/2 rounded-full ${badge.classes}`}
-                aria-hidden="true"
-              />
-              <span className="pointer-events-none absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded bg-gray-900/25 px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                {badge.label}
-              </span>
-            </span>
-            <span aria-hidden="true">kkespor</span>
-          </h1>
+          <Logo label={badge.label} className={badge.classes} />
         </header>
 
         <section>

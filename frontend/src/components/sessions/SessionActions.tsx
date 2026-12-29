@@ -5,7 +5,7 @@ import { deleteSession, updateSession, type SessionSummary } from '../../api'
 
 const numberFormatter = new Intl.NumberFormat('nb-NO')
 const buttonClasses =
-  'cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50 transition-color duration-200'
+  'cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-50 disabled:opacity-50 transition-color duration-200'
 
 type Props = {
   session: SessionSummary
