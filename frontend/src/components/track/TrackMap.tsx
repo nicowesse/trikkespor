@@ -1,45 +1,76 @@
-import { Layer, Map, Source } from '@vis.gl/react-maplibre'
+import { Layer, Map, Source, type MapRef } from '@vis.gl/react-maplibre'
 import type { FeatureCollection, LineString } from 'geojson'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './maplibreSetup'
 
 import type { Segment, Track } from '../../api'
+import { arrowImage, toArrows } from './arrows'
+import { boundsOf, lerpValue, percentile, smooth, smoothPoint } from './helpers'
 import {
-  boundsOf,
-  lerpValue,
-  lineColor,
+  accelerationLineColor,
+  arrows,
+  colors,
+  defaultBounds,
+  endValues,
   lineWidth,
-  percentile,
-  smooth,
-  smoothPoint,
-} from './helpers'
-import { colors, lineWidths, mapStyle, spline } from './style'
+  lineWidths,
+  mapStyle,
+  spline,
+} from './style'
 
-type TrackFeatures = FeatureCollection<LineString, { value: number | null }>
+type TrackFeatures = FeatureCollection<
+  LineString,
+  { value: number | null; forwards: number | null }
+>
 
 const PIECES = 8
 
-export default function TrackMap({ track }: { track: Track }) {
-  const { bounds, low, high, geojson } = useMemo(() => {
-    const smoothed = smooth(
-      track.segments.map((s) => s.roughness),
+function getEdges(
+  values: (number | null)[],
+  lowerPercentile: number = 0.05,
+  upperPercentile: number = 0.95,
+) {
+  const vals = values.filter((v): v is number => v !== null).sort((a, b) => a - b)
+  return [percentile(vals, lowerPercentile) || 0, percentile(vals, upperPercentile) || 1]
+}
+
+export default function TrackMap({ track }: { track?: Track }) {
+  const { bounds, low, high, forwardsLimit, geojson, arrowGeoJson } = useMemo(() => {
+    const segments = track?.segments ?? []
+
+    const smoothed_roughness = smooth(
+      segments.map((s) => s.roughness),
       4,
     )
-    const values = smoothed.filter((v): v is number => v !== null).sort((a, b) => a - b)
 
-    let low = percentile(values, 0.05)
-    let high = percentile(values, 0.95)
+    let [low, high] = getEdges(smoothed_roughness)
     if (!(high > low)) [low, high] = [0, 1]
 
+    const smoothed_forwards = smooth(
+      segments.map((s) => s.forwards_motion),
+      4,
+    )
+    const [, forwardsLimit] = getEdges(
+      smoothed_forwards.map((v) => (v === null ? null : Math.abs(v))),
+    )
+
     return {
-      bounds: boundsOf(track.segments),
+      bounds: segments.length > 0 ? boundsOf(segments) : defaultBounds,
       low,
       high,
-      geojson: toGeoJson(track.segments, smoothed),
+      forwardsLimit,
+      geojson: toGeoJson(segments, smoothed_roughness, smoothed_forwards),
+      arrowGeoJson: toArrows(segments),
     }
   }, [track])
+
+  const mapRef = useRef<MapRef>(null)
+
+  useEffect(() => {
+    if (track?.segments.length) mapRef.current?.fitBounds(bounds, { padding: 40 })
+  }, [track, bounds])
 
   const range = { low, high }
 
@@ -48,6 +79,8 @@ export default function TrackMap({ track }: { track: Track }) {
       initialViewState={{ bounds, fitBoundsOptions: { padding: 40 } }}
       mapStyle={mapStyle}
       maxBounds={[10.4, 59.8, 11.1, 60.05]}
+      onLoad={(e) => e.target.addImage('arrow', arrowImage(colors.arrow), { pixelRatio: 2 })}
+      ref={mapRef}
     >
       <Source id="track" type="geojson" data={geojson} tolerance={0}>
         <Layer
@@ -65,7 +98,38 @@ export default function TrackMap({ track }: { track: Track }) {
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
             'line-width': lineWidth(range, lineWidths.min, lineWidths.max),
-            'line-color': lineColor(range, colors.low, colors.high, colors.missing),
+            'line-color': accelerationLineColor(
+              forwardsLimit,
+              colors.accelerating,
+              colors.steady,
+              colors.braking,
+              colors.missing,
+            ),
+          }}
+        />
+      </Source>
+
+      <Source id="arrows" type="geojson" data={arrowGeoJson}>
+        <Layer
+          id="track-arrows"
+          type="symbol"
+          layout={{
+            'icon-image': 'arrow',
+            'icon-anchor': 'bottom',
+            'icon-rotate': ['get', 'rotation'],
+            'icon-rotation-alignment': 'map',
+            'icon-padding': 0,
+            'icon-allow-overlap': ['step', ['zoom'], false, 14, true],
+            'icon-size': [
+              'interpolate',
+              ['linear'],
+              ['get', 'strength'],
+              arrows.minPush,
+              arrows.minSize,
+              arrows.maxPush,
+              arrows.maxSize,
+            ],
+            'symbol-sort-key': ['-', ['get', 'strength']],
           }}
         />
       </Source>
@@ -73,11 +137,14 @@ export default function TrackMap({ track }: { track: Track }) {
   )
 }
 
-function toGeoJson(segments: Segment[], roughness: (number | null)[]): TrackFeatures {
+function toGeoJson(
+  segments: Segment[],
+  roughness: (number | null)[],
+  forwards: (number | null)[],
+): TrackFeatures {
   const features = segments.flatMap((s, i) => {
-    const current = roughness[i]
-    const startRoughness = current === null ? null : (current + (roughness[i - 1] ?? current)) / 2
-    const endRoughness = current === null ? null : (current + (roughness[i + 1] ?? current)) / 2
+    const [startRoughness, endRoughness] = endValues(roughness, i)
+    const [startForwards, endForwards] = endValues(forwards, i)
 
     const p0 = segments[i - 1]?.from ?? s.from
     const p3 = segments[i + 1]?.to ?? s.to
@@ -94,7 +161,10 @@ function toGeoJson(segments: Segment[], roughness: (number | null)[]): TrackFeat
             smoothPoint(p0, s.from, s.to, p3, t1, spline.smoothing, spline.tension),
           ],
         },
-        properties: { value: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2) },
+        properties: {
+          value: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2),
+          forwards: lerpValue(startForwards, endForwards, (t0 + t1) / 2),
+        },
       }
     })
   })

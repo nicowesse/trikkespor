@@ -5,6 +5,12 @@ export type FetchState<T> =
 
 export function useFetch<T>(load: (signal: AbortSignal) => Promise<T>, deps: DependencyList) {
   const [state, setState] = useState<FetchState<T>>({ status: 'loading' })
+  const [loadedDeps, setLoadedDeps] = useState(deps)
+
+  if (deps.some((dep, i) => !Object.is(dep, loadedDeps[i]))) {
+    setLoadedDeps(deps)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     const controller = new AbortController()

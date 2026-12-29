@@ -1,5 +1,3 @@
-import type { ExpressionSpecification } from 'maplibre-gl'
-
 import type { Coordinate, Segment } from '../../api'
 
 export function percentile(sorted: number[], p: number): number {
@@ -92,37 +90,4 @@ export function smoothPoint(
   const a = cardinal(p0, p1, p2, p3, t, tension)
   const b = bspline(p0, p1, p2, p3, t)
   return [a[0] + (b[0] - a[0]) * smoothing, a[1] + (b[1] - a[1]) * smoothing]
-}
-
-type Range = { low: number; high: number }
-
-export function lineWidth(
-  { low, high }: Range,
-  minWidth: number,
-  maxWidth: number,
-  offset: number = 0,
-): ExpressionSpecification {
-  return [
-    'interpolate',
-    ['linear'],
-    ['coalesce', ['get', 'value'], low],
-    low,
-    minWidth + offset,
-    high,
-    maxWidth + offset,
-  ]
-}
-
-export function lineColor(
-  { low, high }: Range,
-  lowColor: string,
-  highColor: string,
-  missing: string,
-): ExpressionSpecification {
-  return [
-    'case',
-    ['==', ['get', 'value'], null],
-    missing,
-    ['interpolate-hcl', ['linear'], ['get', 'value'], low, lowColor, high, highColor],
-  ]
 }

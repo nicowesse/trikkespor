@@ -28,7 +28,7 @@ export default function SessionList({ selectedId, onSelect }: Props) {
   if (state.data.length === 0) return <p>No sessions yet</p>
 
   return (
-    <ul className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+    <ul className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-1">
       {state.data.map((s) => {
         const selected = s.session_id === selectedId
         return (
@@ -49,22 +49,24 @@ export default function SessionList({ selectedId, onSelect }: Props) {
 
             <Field label="Reading Counts">
               <span className="mt-1 flex items-start gap-1">
-                <Pill tooltip="Motion Readings" className="bg-green-400">
+                <Pill tooltip="Motion Readings" className="bg-green-400 text-[0.6rem]">
                   {numberFormatter.format(s.motion_count)}
                 </Pill>
-                <Pill tooltip="Location Readings" className="bg-blue-400">
+                <Pill tooltip="Location Readings" className="bg-blue-400 text-[0.6rem]">
                   {numberFormatter.format(s.location_count)}
                 </Pill>
-                <Pill tooltip="Other Readings" className="bg-orange-400">
+                <Pill tooltip="Other Readings" className="bg-orange-400 text-[0.6rem]">
                   {numberFormatter.format(s.other_count)}
                 </Pill>
               </span>
             </Field>
 
             <Field label="Time Range">
-              {new Date(s.first_reading).toLocaleString('nb-NO', dateOptions)}
-              {' → '}
-              {new Date(s.last_reading).toLocaleString('nb-NO', { timeStyle: 'short' })}
+              <span className="text-xs">
+                {new Date(s.first_reading).toLocaleString('nb-NO', dateOptions)}
+                {' → '}
+                {new Date(s.last_reading).toLocaleString('nb-NO', { timeStyle: 'short' })}
+              </span>
             </Field>
           </li>
         )

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::{PgPool, query_as};
+use sqlx::{PgPool, query};
 
 use crate::ids::SessionId;
 
@@ -10,16 +10,6 @@ pub(super) struct Track {
     pub(super) segments: Vec<Segment>,
 }
 
-struct TrackRow {
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-    longitude: f64,
-    latitude: f64,
-    next_longitude: f64,
-    next_latitude: f64,
-    roughness: Option<f64>,
-}
-
 #[derive(Serialize)]
 pub(super) struct Segment {
     pub(super) start_time: DateTime<Utc>,
@@ -27,6 +17,8 @@ pub(super) struct Segment {
     pub(super) from: [f64; 2],
     pub(super) to: [f64; 2],
     pub(super) roughness: Option<f64>,
+    pub(super) sideways_motion: Option<f64>,
+    pub(super) forwards_motion: Option<f64>,
 }
 
 /// We assume the phone is laid flat with the top pointing forward
@@ -36,8 +28,7 @@ const FORWARD_WEIGHT: f64 = 2.0;
 const SIDEWAYS_WEIGHT: f64 = 1.0;
 
 pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segment>, sqlx::Error> {
-    let rows = query_as!(
-        TrackRow,
+    query!(
         r#"
         WITH points AS (
             SELECT time, longitude, latitude,
@@ -54,15 +45,19 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             p.latitude AS "latitude!",
             p.next_longitude AS "next_longitude!",
             p.next_latitude AS "next_latitude!",
-            a.roughness
+            calculations.roughness,
+            calculations.sideways_motion,
+            calculations.forwards_motion
         FROM points p
         CROSS JOIN LATERAL (
-            SELECT sqrt(avg($3 * x * x + $2 * y * y)) AS roughness
+            SELECT sqrt(avg($3 * x * x + $2 * y * y)) AS roughness,
+                avg(x) AS sideways_motion,
+                avg(y) AS forwards_motion
             FROM app.motion_readings m
             WHERE m.session_id = $1
             AND m.sensor = 'accelerometer'
             AND m.time >= p.time AND m.time < p.next_time
-        ) a
+        ) AS calculations
         WHERE p.next_time IS NOT NULL
         ORDER BY p.time
     "#,
@@ -70,20 +65,15 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
         FORWARD_WEIGHT,
         SIDEWAYS_WEIGHT
     )
+    .map(|r| Segment {
+        start_time: r.start,
+        end_time: r.end,
+        from: [r.longitude, r.latitude],
+        to: [r.next_longitude, r.next_latitude],
+        roughness: r.roughness,
+        sideways_motion: r.sideways_motion,
+        forwards_motion: r.forwards_motion,
+    })
     .fetch_all(pool)
-    .await?;
-
-    Ok(rows.into_iter().map(Segment::from).collect())
-}
-
-impl From<TrackRow> for Segment {
-    fn from(r: TrackRow) -> Self {
-        Segment {
-            start_time: r.start,
-            end_time: r.end,
-            from: [r.longitude, r.latitude],
-            to: [r.next_longitude, r.next_latitude],
-            roughness: r.roughness,
-        }
-    }
+    .await
 }
