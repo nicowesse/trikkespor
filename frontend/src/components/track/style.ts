@@ -1,5 +1,5 @@
 import { layers, namedFlavor } from '@protomaps/basemaps'
-import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
 
 import type { Coordinate } from '../../api'
 
@@ -12,6 +12,7 @@ export const colors = {
   accelerating: 'hsl(120 85% 40%)',
   steady: 'hsl(50 90% 60%)',
   braking: 'hsl(0 80% 55%)',
+  tram: 'hsl(200 70% 55%)',
 }
 
 export const lineWidths = { min: 3, max: 12 }
@@ -32,6 +33,17 @@ export const defaultBounds: [Coordinate, Coordinate] = [
   [10.85, 59.96],
 ]
 
+const tramLayer: LayerSpecification = {
+  id: 'tram-tracks',
+  type: 'line',
+  source: 'trams',
+  layout: { 'line-cap': 'round', 'line-join': 'round' },
+  paint: {
+    'line-color': colors.tram,
+    'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 1.5, 18, 5],
+  },
+}
+
 export const mapStyle: StyleSpecification = {
   version: 8,
   glyphs: `${origin}/map/fonts/{fontstack}/{range}.pbf`,
@@ -43,10 +55,11 @@ export const mapStyle: StyleSpecification = {
       attribution:
         '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
     },
+    trams: { type: 'geojson', data: `${origin}/map/trams.geojson` },
   },
-  layers: layers('protomaps', namedFlavor(flavor), { lang: 'nb' }).filter(
-    (l) => !hiddenLayers.includes(l.id),
-  ),
+  layers: layers('protomaps', namedFlavor(flavor), { lang: 'nb' })
+    .filter((l) => !hiddenLayers.includes(l.id))
+    .flatMap((l) => (l.id === 'address_label' ? [tramLayer, l] : [l])),
 }
 
 type Range = { low: number; high: number }

@@ -69,7 +69,7 @@ export default function TrackMap({ track }: { track?: Track }) {
   const mapRef = useRef<MapRef>(null)
 
   useEffect(() => {
-    if (track?.segments.length) mapRef.current?.fitBounds(bounds, { padding: 40 })
+    if (track?.segments.length) mapRef.current?.fitBounds(bounds, { padding: 120 })
   }, [track, bounds])
 
   const range = { low, high }
