@@ -18,18 +18,18 @@ import {
   lineColor,
 } from './helpers'
 
-type TrackFeatures = FeatureCollection<LineString, { accel: number | null }>
+type TrackFeatures = FeatureCollection<LineString, { value: number | null }>
 
 export default function TrackMap({ track }: { track: Track }) {
   const { bounds, low, high, geojson } = useMemo(() => {
     const smoothed = smooth(
-      track.segments.map((s) => s.accel_rms),
+      track.segments.map((s) => s.roughness),
       4,
     )
-    const accel = smoothed.filter((v): v is number => v !== null).sort((a, b) => a - b)
+    const values = smoothed.filter((v): v is number => v !== null).sort((a, b) => a - b)
 
-    let low = percentile(accel, 0.05)
-    let high = percentile(accel, 0.95)
+    let low = percentile(values, 0.05)
+    let high = percentile(values, 0.95)
     if (!(high > low)) [low, high] = [0, 1]
 
     const pieces = 8
@@ -53,7 +53,7 @@ export default function TrackMap({ track }: { track: Track }) {
               smoothPoint(p0, s.from, s.to, p3, t1, spline.smoothing, spline.tension),
             ],
           },
-          properties: { accel: lerpValue(start, end, (t0 + t1) / 2) },
+          properties: { value: lerpValue(start, end, (t0 + t1) / 2) },
         }
       })
     })

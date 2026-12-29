@@ -45,7 +45,7 @@ export type Segment = {
   end_time: string
   from: Coordinate
   to: Coordinate
-  accel_rms: number | null
+  roughness: number | null
 }
 
 export async function fetchTrack(sessionId: string, signal?: AbortSignal): Promise<Track> {

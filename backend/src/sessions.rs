@@ -8,10 +8,8 @@ use axum::{
 };
 use sqlx::PgPool;
 
-use crate::{
-    error::AppError,
-    helpers::{check_id, check_session_id, clean_label},
-};
+use crate::{error::AppError, helpers::clean_label, ids::SessionId};
+
 use session::{RenamePayload, SessionList, Summary};
 use track::Track;
 
@@ -30,14 +28,12 @@ async fn list_sessions(State(pool): State<PgPool>) -> Result<Json<SessionList>, 
 /// PATCH: /api/sessions/{session_id}
 async fn rename_session(
     State(pool): State<PgPool>,
-    Path(session_id): Path<String>,
+    Path(session_id): Path<SessionId>,
     Json(body): Json<RenamePayload>,
 ) -> Result<Json<Summary>, AppError> {
-    check_session_id(&session_id)?;
-
     let label = clean_label(body.label)?;
 
-    session::rename(&pool, &session_id, label.as_deref())
+    session::rename(&pool, session_id.as_str(), label.as_deref())
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)
@@ -46,13 +42,11 @@ async fn rename_session(
 /// GET: /api/sessions/{session_id}/track
 async fn session_track(
     State(pool): State<PgPool>,
-    Path(session_id): Path<String>,
+    Path(session_id): Path<SessionId>,
 ) -> Result<Json<Track>, AppError> {
-    check_id(&session_id, "session_id must be 1-64 characters")?;
+    let segments = track::segments(&pool, session_id.as_str()).await?;
 
-    let segments = track::segments(&pool, &session_id).await?;
-
-    if segments.is_empty() && !session::exists(&pool, &session_id).await? {
+    if segments.is_empty() && !session::exists(&pool, session_id.as_str()).await? {
         return Err(AppError::NotFound);
     }
 

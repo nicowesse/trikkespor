@@ -104,7 +104,7 @@ export function lineWidth(
   return [
     'interpolate',
     ['linear'],
-    ['coalesce', ['get', 'accel'], low],
+    ['coalesce', ['get', 'value'], low],
     low,
     minWidth + offset,
     high,
@@ -120,8 +120,8 @@ export function lineColor(
 ): ExpressionSpecification {
   return [
     'case',
-    ['==', ['get', 'accel'], null],
+    ['==', ['get', 'value'], null],
     missing,
-    ['interpolate-hcl', ['linear'], ['get', 'accel'], low, lowColor, high, highColor],
+    ['interpolate-hcl', ['linear'], ['get', 'value'], low, lowColor, high, highColor],
   ]
 }

@@ -2,9 +2,11 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::{PgPool, query_as};
 
+use crate::ids::SessionId;
+
 #[derive(Serialize)]
 pub(super) struct Track {
-    pub(super) session_id: String,
+    pub(super) session_id: SessionId,
     pub(super) segments: Vec<Segment>,
 }
 
@@ -15,7 +17,7 @@ struct TrackRow {
     latitude: f64,
     next_longitude: f64,
     next_latitude: f64,
-    accel_rms: Option<f64>,
+    roughness: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -24,8 +26,14 @@ pub(super) struct Segment {
     pub(super) end_time: DateTime<Utc>,
     pub(super) from: [f64; 2],
     pub(super) to: [f64; 2],
-    pub(super) accel_rms: Option<f64>,
+    pub(super) roughness: Option<f64>,
 }
+
+/// We assume the phone is laid flat with the top pointing forward
+/// Weight for the forward/backwards (y-axis) motion of the accelerometer
+const FORWARD_WEIGHT: f64 = 2.0;
+/// Weight for the sideways (x-axis) motion of the accelerometer
+const SIDEWAYS_WEIGHT: f64 = 1.0;
 
 pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segment>, sqlx::Error> {
     let rows = query_as!(
@@ -46,10 +54,10 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             p.latitude as "latitude!",
             p.next_longitude as "next_longitude!",
             p.next_latitude as "next_latitude!",
-            a.accel_rms
+            a.roughness
         FROM points p
         CROSS JOIN LATERAL (
-            SELECT sqrt(avg(1.0*x*x + 2.0*y*y)) AS accel_rms
+            SELECT sqrt(avg($3 * x * x + $2 * y * y)) AS roughness
             FROM app.motion_readings m
             WHERE m.session_id = $1
             AND m.sensor = 'accelerometer'
@@ -58,7 +66,9 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
         WHERE p.next_time IS NOT NULL
         ORDER BY p.time
     "#,
-        session_id
+        session_id,
+        FORWARD_WEIGHT,
+        SIDEWAYS_WEIGHT
     )
     .fetch_all(pool)
     .await?;
@@ -73,7 +83,7 @@ impl From<TrackRow> for Segment {
             end_time: r.end,
             from: [r.longitude, r.latitude],
             to: [r.next_longitude, r.next_latitude],
-            accel_rms: r.accel_rms,
+            roughness: r.roughness,
         }
     }
 }

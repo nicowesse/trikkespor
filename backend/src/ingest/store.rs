@@ -28,17 +28,17 @@ pub(super) async fn save(
         ON CONFLICT (session_id) DO UPDATE SET
             first_reading = LEAST(sessions.first_reading, EXCLUDED.first_reading),
             last_reading = GREATEST(sessions.last_reading, EXCLUDED.last_reading)",
-        push.session_id,
-        push.device_id,
+        push.session_id.as_str(),
+        push.device_id.as_str(),
         start,
         end
     )
     .execute(&mut *tx)
     .await?;
 
-    let motion = insert_motion(&mut tx, &push.session_id, &sorted.motion).await?;
-    let location = insert_location(&mut tx, &push.session_id, &sorted.location).await?;
-    let other = insert_other(&mut tx, &push.session_id, &sorted.other).await?;
+    let motion = insert_motion(&mut tx, push.session_id.as_str(), &sorted.motion).await?;
+    let location = insert_location(&mut tx, push.session_id.as_str(), &sorted.location).await?;
+    let other = insert_other(&mut tx, push.session_id.as_str(), &sorted.other).await?;
 
     if (motion + location + other) > 0 {
         sqlx::query!(
@@ -49,7 +49,7 @@ pub(super) async fn save(
                 other_count    = other_count + $4
             WHERE session_id = $1
         ",
-            push.session_id,
+            push.session_id.as_str(),
             motion as i64,
             location as i64,
             other as i64
@@ -59,7 +59,7 @@ pub(super) async fn save(
     }
 
     if let Some(label) = sorted.label() {
-        set_label(&mut tx, &push.session_id, &label).await?;
+        set_label(&mut tx, push.session_id.as_str(), &label).await?;
     }
 
     tx.commit().await?;

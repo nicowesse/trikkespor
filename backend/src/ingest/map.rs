@@ -240,19 +240,19 @@ pub(super) fn sort_readings(push: &DataPayload) -> SortedReadings {
     for reading in &push.payload {
         match reading.name.as_str() {
             name if MOTION_SENSORS.contains(&name) => keep(
-                motion_row(&push.session_id, reading),
+                motion_row(push.session_id.as_str(), reading),
                 &mut sorted.motion,
                 &mut sorted.skipped,
                 name,
             ),
             name @ "location" => keep(
-                location_row(&push.session_id, reading),
+                location_row(push.session_id.as_str(), reading),
                 &mut sorted.location,
                 &mut sorted.skipped,
                 name,
             ),
             name => keep(
-                other_row(&push.session_id, reading),
+                other_row(push.session_id.as_str(), reading),
                 &mut sorted.other,
                 &mut sorted.skipped,
                 name,

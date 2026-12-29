@@ -10,6 +10,7 @@ mod db;
 mod error;
 mod healthcheck;
 mod helpers;
+mod ids;
 mod ingest;
 mod routes;
 mod sessions;

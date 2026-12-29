@@ -6,12 +6,14 @@
 
 use serde::Deserialize;
 
+use crate::ids::{DeviceId, SessionId};
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct DataPayload {
     pub(super) message_id: i32,
-    pub(super) session_id: String,
-    pub(super) device_id: String,
+    pub(super) session_id: SessionId,
+    pub(super) device_id: DeviceId,
     pub(super) payload: Vec<ReadingPayload>,
 }
 
@@ -84,8 +86,8 @@ mod tests {
         let push = parse(sample()).expect("should parse");
 
         assert_eq!(push.message_id, 3);
-        assert_eq!(push.session_id, "a1b2c3");
-        assert_eq!(push.device_id, "d4e5f6");
+        assert_eq!(push.session_id.as_str(), "a1b2c3");
+        assert_eq!(push.device_id.as_str(), "d4e5f6");
         assert_eq!(push.payload.len(), 1);
 
         let reading = &push.payload[0];
@@ -102,7 +104,7 @@ mod tests {
 
         let push = parse(body).expect("should parse");
 
-        assert_eq!(push.session_id, "a1b2c3");
+        assert_eq!(push.session_id.as_str(), "a1b2c3");
     }
 
     #[test]
@@ -217,5 +219,33 @@ mod tests {
         let err = parse(body).err().expect("should fail");
 
         assert!(err.to_string().contains("payload"), "wrong error: {err}");
+    }
+
+    #[test]
+    fn rejects_an_empty_session_id() {
+        let mut body = sample();
+        body["sessionId"] = "".into();
+
+        let err = parse(body).err().expect("should fail");
+
+        assert!(
+            err.to_string()
+                .contains("session_id must be 1-64 characters"),
+            "wrong error: {err}"
+        );
+    }
+
+    #[test]
+    fn rejects_a_device_id_over_64_characters() {
+        let mut body = sample();
+        body["deviceId"] = "d".repeat(65).into();
+
+        let err = parse(body).err().expect("should fail");
+
+        assert!(
+            err.to_string()
+                .contains("device_id must be 1-64 characters"),
+            "wrong error: {err}"
+        );
     }
 }

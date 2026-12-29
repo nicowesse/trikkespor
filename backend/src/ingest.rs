@@ -14,7 +14,6 @@ use axum::{Json, Router, extract::State, http::StatusCode, routing};
 use sqlx::PgPool;
 
 use crate::error::AppError;
-use crate::helpers::{check_id, check_session_id};
 use crate::ingest::map::Skipped;
 use crate::ingest::map::sort_readings;
 use crate::ingest::wire::DataPayload;
@@ -28,15 +27,12 @@ async fn ingest(
     State(pool): State<PgPool>,
     Json(payload): Json<DataPayload>,
 ) -> Result<StatusCode, AppError> {
-    check_session_id(&payload.session_id)?;
-    check_id(&payload.device_id, "device_id must be 1-64 characters")?;
-
     let sorted_readings = sort_readings(&payload);
-    log_skipped(&payload.session_id, &sorted_readings.skipped);
+    log_skipped(payload.session_id.as_str(), &sorted_readings.skipped);
 
     let saved = store::save(&pool, &payload, &sorted_readings).await?;
 
-    tracing::debug!(session_id = %payload.session_id, message_id = payload.message_id, motion = saved.motion, location = saved.location, other = saved.other, "stored push");
+    tracing::debug!(session_id = %payload.session_id.as_str(), message_id = payload.message_id, motion = saved.motion, location = saved.location, other = saved.other, "stored push");
 
     Ok(StatusCode::OK)
 }
