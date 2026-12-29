@@ -8,6 +8,10 @@ pub(super) fn check_id(value: &str, what: &'static str) -> Result<(), AppError> 
     Ok(())
 }
 
+pub(super) fn check_session_id(session_id: &str) -> Result<(), AppError> {
+    check_id(&session_id, "session_id must be 1-64 characters long")
+}
+
 pub const MAX_LABEL_CHARS: usize = 200; // CHECK (length(label) <= 200) on sessions
 
 pub(super) fn clean_label(label: Option<String>) -> Result<Option<String>, AppError> {

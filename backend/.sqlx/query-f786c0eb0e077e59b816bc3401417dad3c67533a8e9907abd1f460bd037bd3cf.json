@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.motion_readings (session_id, sensor, time, x, y, z, accuracy)\n         SELECT $1::text, * FROM UNNEST(\n             $2::text[], $3::timestamptz[], $4::float8[], $5::float8[], $6::float8[], $7::int2[]\n         )\n         ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TimestamptzArray",
+        "Float8Array",
+        "Float8Array",
+        "Float8Array",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f786c0eb0e077e59b816bc3401417dad3c67533a8e9907abd1f460bd037bd3cf"
+}

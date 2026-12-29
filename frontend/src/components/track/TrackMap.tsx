@@ -22,10 +22,9 @@ type TrackFeatures = FeatureCollection<LineString, { accel: number | null }>
 
 export default function TrackMap({ track }: { track: Track }) {
   const { bounds, low, high, geojson } = useMemo(() => {
-    const pieces = 8
     const smoothed = smooth(
       track.segments.map((s) => s.accel_rms),
-      pieces,
+      4,
     )
     const accel = smoothed.filter((v): v is number => v !== null).sort((a, b) => a - b)
 
@@ -33,6 +32,7 @@ export default function TrackMap({ track }: { track: Track }) {
     let high = percentile(accel, 0.95)
     if (!(high > low)) [low, high] = [0, 1]
 
+    const pieces = 8
     const features = track.segments.flatMap((s, i) => {
       const v = smoothed[i]
       const start = v === null ? null : (v + (smoothed[i - 1] ?? v)) / 2

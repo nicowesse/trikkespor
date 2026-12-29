@@ -8,16 +8,16 @@ mod map;
 mod store;
 mod wire;
 
+use std::collections::BTreeMap;
+
 use axum::{Json, Router, extract::State, http::StatusCode, routing};
 use sqlx::PgPool;
 
-use std::collections::BTreeMap;
-
-use map::Skipped;
-
-use crate::helpers::check_id;
-use crate::{error::AppError, ingest::map::sort_readings};
-use wire::DataPayload;
+use crate::error::AppError;
+use crate::helpers::{check_id, check_session_id};
+use crate::ingest::map::Skipped;
+use crate::ingest::map::sort_readings;
+use crate::ingest::wire::DataPayload;
 
 pub fn router() -> Router<PgPool> {
     Router::new().route("/api/ingest", routing::post(ingest))
@@ -28,7 +28,7 @@ async fn ingest(
     State(pool): State<PgPool>,
     Json(payload): Json<DataPayload>,
 ) -> Result<StatusCode, AppError> {
-    check_id(&payload.session_id, "session_id must be 1-64 characters")?;
+    check_session_id(&payload.session_id)?;
     check_id(&payload.device_id, "device_id must be 1-64 characters")?;
 
     let sorted_readings = sort_readings(&payload);

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useFetch, type FetchState } from './hooks/useFetch'
+import { fetchHealth, HttpError } from './api'
 import SessionList from './components/sessions/SessionList'
 import TrackView from './components/track/TrackView'
 
@@ -24,17 +26,10 @@ const healthDot: Record<Health, { label: string; classes: string }> = {
 }
 
 export default function App() {
-  const [health, setHealth] = useState<Health>('checking')
   const [selectedSession, setSelectedSession] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then(async (res) => {
-        const body: { status?: string } = await res.json()
-        setHealth(res.ok && body.status === 'ok' ? 'ok' : 'unavailable')
-      })
-      .catch(() => setHealth('unreachable'))
-  }, [])
+  const [healthState] = useFetch(fetchHealth, [])
+  const health = toHealth(healthState)
 
   const badge = healthDot[health]
 
@@ -57,4 +52,10 @@ export default function App() {
       {selectedSession && <TrackView key={selectedSession} sessionId={selectedSession} />}
     </main>
   )
+}
+
+function toHealth(state: FetchState<unknown>): Health {
+  if (state.status === 'loading') return 'checking'
+  if (state.status === 'ok') return 'ok'
+  return state.error instanceof HttpError ? 'unavailable' : 'unreachable'
 }

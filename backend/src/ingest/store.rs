@@ -23,7 +23,7 @@ pub(super) async fn save(
     let mut tx = pool.begin().await?;
 
     sqlx::query!(
-        "INSERT INTO sessions (session_id, device_id, first_reading, last_reading)
+        "INSERT INTO app.sessions (session_id, device_id, first_reading, last_reading)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (session_id) DO UPDATE SET
             first_reading = LEAST(sessions.first_reading, EXCLUDED.first_reading),
@@ -88,7 +88,7 @@ async fn insert_motion(
     let accuracies: Vec<Option<i16>> = rows.iter().map(|r| r.accuracy).collect();
 
     let result = sqlx::query!(
-        "INSERT INTO motion_readings (session_id, sensor, time, x, y, z, accuracy)
+        "INSERT INTO app.motion_readings (session_id, sensor, time, x, y, z, accuracy)
          SELECT $1::text, * FROM UNNEST(
              $2::text[], $3::timestamptz[], $4::float8[], $5::float8[], $6::float8[], $7::int2[]
          )
@@ -133,7 +133,7 @@ async fn insert_location(
     let bearing_accuracies = column(|r| r.bearing_accuracy);
 
     let result = sqlx::query!(
-        "INSERT INTO location_readings (
+        "INSERT INTO app.location_readings (
              session_id, time, latitude, longitude, altitude, altitude_msl, speed, bearing,
              horizontal_accuracy, vertical_accuracy, speed_accuracy, bearing_accuracy
          )
@@ -175,7 +175,7 @@ async fn insert_other(
     let datas: Vec<serde_json::Value> = rows.iter().map(|r| r.data.clone()).collect();
 
     let result = sqlx::query!(
-        "INSERT INTO other_readings (
+        "INSERT INTO app.other_readings (
              session_id, sensor, time, data
          )
          SELECT $1::text, * FROM UNNEST(

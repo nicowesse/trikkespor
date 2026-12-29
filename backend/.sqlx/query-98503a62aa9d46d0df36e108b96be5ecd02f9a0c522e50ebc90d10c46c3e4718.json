@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app.sessions (session_id, device_id, first_reading, last_reading)\n        VALUES ($1, $2, $3, $4)\n        ON CONFLICT (session_id) DO UPDATE SET\n            first_reading = LEAST(sessions.first_reading, EXCLUDED.first_reading),\n            last_reading = GREATEST(sessions.last_reading, EXCLUDED.last_reading)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "98503a62aa9d46d0df36e108b96be5ecd02f9a0c522e50ebc90d10c46c3e4718"
+}

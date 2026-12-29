@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react'
 import { listSessions, type SessionSummary } from '../../api'
+import { useFetch } from '../../hooks/useFetch'
 
 import LabelInput from './LabelInput'
 import Field from '../Field'
 import Pill from '../Pill'
-
-type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ok'; sessions: SessionSummary[] }
 
 const dateOptions: Intl.DateTimeFormatOptions = {
   dateStyle: 'short',
@@ -23,39 +18,19 @@ type Props = {
 }
 
 export default function SessionList({ selectedId, onSelect }: Props) {
-  const [state, setState] = useState<State>({ status: 'loading' })
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    listSessions(controller.signal)
-      .then((sessions) => setState({ status: 'ok', sessions }))
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        setState({ status: 'error', message: String(err) })
-      })
-
-    return () => controller.abort()
-  }, [])
+  const [state, update] = useFetch(listSessions, [])
 
   function replaceSession(updated: SessionSummary) {
-    setState((prev) =>
-      prev.status === 'ok'
-        ? {
-            ...prev,
-            sessions: prev.sessions.map((s) => (s.session_id === updated.session_id ? updated : s)),
-          }
-        : prev,
-    )
+    update((sessions) => sessions.map((s) => (s.session_id === updated.session_id ? updated : s)))
   }
 
   if (state.status === 'loading') return <p>Loading</p>
-  if (state.status === 'error') return <p>Could not load sessions: {state.message}</p>
-  if (state.sessions.length === 0) return <p>No sessions yet</p>
+  if (state.status === 'error') return <p>Could not load sessions: {state.error.message}</p>
+  if (state.data.length === 0) return <p>No sessions yet</p>
 
   return (
     <ul className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-      {state.sessions.map((s) => {
+      {state.data.map((s) => {
         const selected = s.session_id === selectedId
         return (
           <li
