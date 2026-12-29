@@ -1,56 +1,27 @@
 import { Layer, Map, Source, type MapRef } from '@vis.gl/react-maplibre'
-import type { FeatureCollection, LineString } from 'geojson'
 import { useEffect, useMemo, useRef } from 'react'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
-import './maplibreSetup'
+import './map/maplibreSetup'
 
-import type { Segment, Track } from '../../api'
-import { arrowImage, toArrows } from './arrows'
-import type { BaseMap } from './BaseMapToolbar'
-import { boundsOf, lerpValue, percentile, smooth, smoothPoint } from './helpers'
-import { toJolts } from './jolts'
-import type { LineStyle, WidthStyle } from './MapToolbar'
+import type { Track } from '../../api'
+import { arrows, colors, discomfortLimits, jolts, lineWidths, speeds } from './config'
+import { arrowImage, toArrows } from './features/arrows'
+import { boundsOf } from './features/helpers'
+import { toJolts } from './features/jolts'
+import { toLine } from './features/line'
+import { defaultBounds, mapStyle, satellite } from './map/baseMap'
 import {
   accelerationLineColor,
-  arrows,
-  colors,
   comfortLineColor,
-  defaultBounds,
-  discomfort,
-  discomfortLimits,
-  endValues,
-  jolts,
   lineWidth,
-  lineWidths,
-  mapStyle,
   roughnessLineColor,
-  satellite,
-  speeds,
-  spline,
-} from './style'
-
-type TrackFeatures = FeatureCollection<
-  LineString,
-  {
-    roughness: number | null
-    forwards: number | null
-    speed: number | null
-    discomfort: number | null
-  }
->
+} from './map/lineStyle'
+import type { BaseMap } from './toolbar/BaseMapToolbar'
+import type { LineStyle, WidthStyle } from './toolbar/MapToolbar'
 
 const PIECES = 8
 const PIECES_WHILE_MOVING = 2
-
-function getEdges(
-  values: (number | null)[],
-  lowerPercentile: number = 0.05,
-  upperPercentile: number = 0.95,
-) {
-  const vals = values.filter((v): v is number => v !== null).sort((a, b) => a - b)
-  return [percentile(vals, lowerPercentile) || 0, percentile(vals, upperPercentile) || 1]
-}
 
 type Props = {
   track?: Track
@@ -69,42 +40,12 @@ export default function TrackMap({
   showJolts,
   baseMap,
 }: Props) {
-  const { bounds, low, high, forwardsLimit, geojson, arrowGeoJson, joltGeoJson } = useMemo(() => {
+  const { bounds, line, arrowGeoJson, joltGeoJson } = useMemo(() => {
     const segments = track?.segments ?? []
-
-    const smoothed_roughness = smooth(
-      segments.map((s) => s.roughness),
-      4,
-    )
-
-    let [low, high] = getEdges(smoothed_roughness)
-    if (!(high > low)) [low, high] = [0, 1]
-
-    const smoothed_forwards = smooth(
-      segments.map((s) => s.forwards_motion),
-      4,
-    )
-    const [, forwardsLimit] = getEdges(
-      smoothed_forwards.map((v) => (v === null ? null : Math.abs(v))),
-    )
-
-    const smoothed_speed = smooth(
-      segments.map((s) => s.speed),
-      4,
-    )
 
     return {
       bounds: segments.length > 0 ? boundsOf(segments) : defaultBounds,
-      low,
-      high,
-      forwardsLimit,
-      geojson: toGeoJson(
-        segments,
-        smoothed_roughness,
-        smoothed_forwards,
-        smoothed_speed,
-        moving ? PIECES_WHILE_MOVING : PIECES,
-      ),
+      line: toLine(segments, moving ? PIECES_WHILE_MOVING : PIECES),
       arrowGeoJson: toArrows(moving ? [] : segments),
       joltGeoJson: toJolts(segments),
     }
@@ -122,16 +63,16 @@ export default function TrackMap({
     mapRef.current.fitBounds(bounds, { padding: 120 })
   }, [track, bounds])
 
-  const range = { low, high }
+  const { low, high } = line.roughnessRange
   const widthRange =
     widthStyle === 'speed'
       ? { low: 0, middle: speeds.typical, high: speeds.top }
       : { low, middle: (low + high) / 2, high }
 
   const lineColors = {
-    roughness: roughnessLineColor(range, colors.low, colors.high, colors.missing),
+    roughness: roughnessLineColor(line.roughnessRange, colors.low, colors.high, colors.missing),
     acceleration: accelerationLineColor(
-      forwardsLimit,
+      line.forwardsLimit,
       colors.accelerating,
       colors.steady,
       colors.braking,
@@ -190,7 +131,7 @@ export default function TrackMap({
         />
       </Source>
 
-      <Source id="track" type="geojson" data={geojson} tolerance={0}>
+      <Source id="track" type="geojson" data={line.geojson} tolerance={0}>
         <Layer
           id="track-casing"
           type="line"
@@ -237,44 +178,4 @@ export default function TrackMap({
       </Source>
     </Map>
   )
-}
-
-function toGeoJson(
-  segments: Segment[],
-  roughness: (number | null)[],
-  forwards: (number | null)[],
-  speed: (number | null)[],
-  pieces: number,
-): TrackFeatures {
-  const features = segments.flatMap((s, i) => {
-    const [startRoughness, endRoughness] = endValues(roughness, i)
-    const [startForwards, endForwards] = endValues(forwards, i)
-    const [startSpeed, endSpeed] = endValues(speed, i)
-
-    const p0 = segments[i - 1]?.from ?? s.from
-    const p3 = segments[i + 1]?.to ?? s.to
-
-    return Array.from({ length: pieces }, (_, k) => {
-      const t0 = k / pieces
-      const t1 = (k + 1) / pieces
-      return {
-        type: 'Feature' as const,
-        geometry: {
-          type: 'LineString' as const,
-          coordinates: [
-            smoothPoint(p0, s.from, s.to, p3, t0, spline.smoothing, spline.tension),
-            smoothPoint(p0, s.from, s.to, p3, t1, spline.smoothing, spline.tension),
-          ],
-        },
-        properties: {
-          roughness: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2),
-          forwards: lerpValue(startForwards, endForwards, (t0 + t1) / 2),
-          speed: lerpValue(startSpeed, endSpeed, (t0 + t1) / 2),
-          discomfort: discomfort(s),
-        },
-      }
-    })
-  })
-
-  return { type: 'FeatureCollection', features }
 }

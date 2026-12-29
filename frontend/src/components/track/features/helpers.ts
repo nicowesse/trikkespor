@@ -1,4 +1,5 @@
-import type { Coordinate, Segment } from '../../api'
+import type { Coordinate, Segment } from '../../../api'
+import { spline } from '../config'
 
 export function percentile(sorted: number[], p: number): number {
   return sorted[Math.floor((sorted.length - 1) * p)] ?? 0
@@ -42,7 +43,7 @@ export function lerpValue(a: number | null, b: number | null, t: number): number
   return a + (b - a) * t
 }
 
-export function cardinal(
+function cardinal(
   p0: Coordinate,
   p1: Coordinate,
   p2: Coordinate,
@@ -62,7 +63,7 @@ export function cardinal(
   return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]
 }
 
-export function bspline(
+function bspline(
   p0: Coordinate,
   p1: Coordinate,
   p2: Coordinate,
@@ -78,7 +79,7 @@ export function bspline(
   return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]
 }
 
-export function smoothPoint(
+function smoothPoint(
   p0: Coordinate,
   p1: Coordinate,
   p2: Coordinate,
@@ -90,4 +91,20 @@ export function smoothPoint(
   const a = cardinal(p0, p1, p2, p3, t, tension)
   const b = bspline(p0, p1, p2, p3, t)
   return [a[0] + (b[0] - a[0]) * smoothing, a[1] + (b[1] - a[1]) * smoothing]
+}
+
+// The points before and after a segment. At the ends of the track, the segment's own
+export function neighbours(
+  segments: Segment[],
+  i: number,
+): [before: Coordinate, after: Coordinate] {
+  const { from, to } = segments[i]
+  return [segments[i - 1]?.from ?? from, segments[i + 1]?.to ?? to]
+}
+
+// A point on the drawn curve, from the start (t = 0) to the end (t = 1) of a segment
+export function pointOnTrack(segments: Segment[], i: number, t: number): Coordinate {
+  const { from, to } = segments[i]
+  const [before, after] = neighbours(segments, i)
+  return smoothPoint(before, from, to, after, t, spline.smoothing, spline.tension)
 }

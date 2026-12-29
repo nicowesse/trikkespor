@@ -1,8 +1,8 @@
 import type { FeatureCollection, Point } from 'geojson'
 
-import type { Coordinate, Segment } from '../../api'
-import { smooth, smoothPoint } from './helpers'
-import { arrows, spline } from './style'
+import type { Coordinate, Segment } from '../../../api'
+import { arrows } from '../config'
+import { neighbours, pointOnTrack, smooth } from './helpers'
 
 type ArrowFeatures = FeatureCollection<Point, { strength: number; rotation: number }>
 
@@ -12,23 +12,20 @@ export function toArrows(segments: Segment[]): ArrowFeatures {
     8,
   )
 
-  const features = segments.flatMap((s, i) => {
+  const features = segments.flatMap((_, i) => {
     const push = smoothed_sideways[i]
     if (push === null || Math.abs(push) < arrows.minPush) return []
-
-    const p0 = segments[i - 1]?.from ?? s.from
-    const p3 = segments[i + 1]?.to ?? s.to
 
     return {
       type: 'Feature' as const,
       geometry: {
         type: 'Point' as const,
-        coordinates: smoothPoint(p0, s.from, s.to, p3, 0.5, spline.smoothing, spline.tension),
+        coordinates: pointOnTrack(segments, i, 0.5),
       },
       properties: {
         strength: Math.abs(push),
         // Positive x: passengers are pushed to the right
-        rotation: bearing(p0, p3) + (push > 0 ? 90 : -90),
+        rotation: bearing(...neighbours(segments, i)) + (push > 0 ? 90 : -90),
       },
     }
   })

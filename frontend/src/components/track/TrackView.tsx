@@ -4,10 +4,10 @@ import { fetchTrack, fetchTramTracks, type Track } from '../../api'
 import { useAnimatedValue } from '../../hooks/useAnimatedValue'
 import { useFetch, type FetchState } from '../../hooks/useFetch'
 import Pill from '../Pill'
-import BaseMapToolbar, { type BaseMap } from './BaseMapToolbar'
-import MapToolbar, { type LineStyle, type WidthStyle } from './MapToolbar'
+import { slideDuration, snapping } from './config'
 import { slideTrack, snapToTracks } from './snap'
-import { slideDuration, snapping } from './style'
+import BaseMapToolbar, { type BaseMap } from './toolbar/BaseMapToolbar'
+import MapToolbar, { type LineStyle, type WidthStyle } from './toolbar/MapToolbar'
 import TrackMap from './TrackMap'
 
 export default function TrackView({ sessionId }: { sessionId: string | null }) {

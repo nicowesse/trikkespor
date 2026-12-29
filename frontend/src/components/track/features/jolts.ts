@@ -1,8 +1,8 @@
 import type { FeatureCollection, Point } from 'geojson'
 
-import type { Segment } from '../../api'
-import { smoothPoint } from './helpers'
-import { discomfortLimits, jolts, spline } from './style'
+import type { Segment } from '../../../api'
+import { discomfortLimits, jolts } from '../config'
+import { pointOnTrack } from './helpers'
 
 type JoltFeatures = FeatureCollection<Point, { jerk: number }>
 
@@ -20,20 +20,11 @@ export function toJolts(segments: Segment[]): JoltFeatures {
     lastEnd = Date.parse(end_time)
   })
 
-  const features = peaks.map(({ index, jerk }) => {
-    const { from, to } = segments[index]
-    const p0 = segments[index - 1]?.from ?? from
-    const p3 = segments[index + 1]?.to ?? to
-
-    return {
-      type: 'Feature' as const,
-      geometry: {
-        type: 'Point' as const,
-        coordinates: smoothPoint(p0, from, to, p3, 0.5, spline.smoothing, spline.tension),
-      },
-      properties: { jerk },
-    }
-  })
+  const features = peaks.map(({ index, jerk }) => ({
+    type: 'Feature' as const,
+    geometry: { type: 'Point' as const, coordinates: pointOnTrack(segments, index, 0.5) },
+    properties: { jerk },
+  }))
 
   return { type: 'FeatureCollection', features }
 }
