@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { renameSession, type SessionSummary } from '../../api'
+import { updateSession, type SessionSummary } from '../../api'
 
 export default function LabelInput({
   session,
@@ -23,7 +23,7 @@ export default function LabelInput({
     if (label === saved) return
 
     try {
-      const updated = await renameSession(session.session_id, label || null)
+      const updated = await updateSession(session.session_id, { label: label || null })
       setDraft(updated.label ?? '')
       setError(null)
       onSaved(updated)

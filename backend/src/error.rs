@@ -8,6 +8,7 @@ pub enum AppError {
     BadRequest(&'static str),
     NotFound,
     Database(sqlx::Error),
+    Conflict(&'static str),
 }
 
 impl From<sqlx::Error> for AppError {
@@ -25,6 +26,7 @@ impl IntoResponse for AppError {
                 tracing::error!("Database error: {e}");
                 StatusCode::INTERNAL_SERVER_ERROR.into_response()
             }
+            AppError::Conflict(msg) => (StatusCode::CONFLICT, msg).into_response(),
         }
     }
 }

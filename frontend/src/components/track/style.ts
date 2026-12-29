@@ -34,7 +34,7 @@ export const slideDuration = 400
 export const snapping = { enabled: true, keepRight: true }
 export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.3, maxSize: 0.8 }
 // sameJolt is in ms, and matches SAME_JOLT in the backend's comfort.rs
-export const jolts = { sameJolt: 3000, minRadius: 4, maxRadius: 10 }
+export const jolts = { sameJolt: 3000, minRadius: 5, maxRadius: 12 }
 
 const origin = window.location.origin
 const features = {

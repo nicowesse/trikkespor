@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT session_id, first_reading, last_reading, motion_count, location_count, other_count, label,\n                hard_jolts, measured_seconds, comfort_version\n            FROM app.sessions\n            ORDER BY first_reading DESC\n            LIMIT 100\n        ",
+  "query": "UPDATE app.sessions SET\n             label = CASE WHEN $2 THEN $3 ELSE label END,\n             hidden_at = CASE WHEN $4::bool IS NULL THEN hidden_at\n                              WHEN $4 THEN COALESCE(hidden_at, now()) END\n         WHERE session_id = $1\n         RETURNING session_id, first_reading, last_reading,\n                   motion_count, location_count, other_count, label,\n                   hard_jolts, measured_seconds, comfort_version",
   "describe": {
     "columns": [
       {
@@ -115,7 +115,12 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Bool",
+        "Text",
+        "Bool"
+      ]
     },
     "nullable": [
       false,
@@ -130,5 +135,5 @@
       true
     ]
   },
-  "hash": "f6c8b43f9f684930c33d7eb8e2eac5a2b4f6834938203479873628309ff0fedb"
+  "hash": "a5dd1241ced146c273ee0b87fc2fc1a68c3fd6ab67786a0d5f1cba3421a59417"
 }

@@ -4,42 +4,74 @@ mod track;
 
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
+    http::StatusCode,
     routing::{get, patch},
 };
+use serde::Deserialize;
 use sqlx::PgPool;
 
 use crate::{error::AppError, helpers::clean_label, ids::SessionId};
 
 use comfort::Comfort;
-use session::{RenamePayload, SessionList, Summary};
+use session::{Change, SessionList, Summary, UpdatePayload};
 use track::Track;
 
 pub fn router() -> Router<PgPool> {
     Router::new()
         .route("/api/sessions", get(list_sessions))
-        .route("/api/sessions/{session_id}", patch(rename_session))
+        .route(
+            "/api/sessions/{session_id}",
+            patch(update_session).delete(delete_session),
+        )
         .route("/api/sessions/{session_id}/track", get(session_track))
         .route("/api/sessions/{session_id}/comfort", get(session_comfort))
 }
 
+#[derive(Deserialize)]
+struct ListQuery {
+    #[serde(default)]
+    hidden: bool,
+}
+
 /// GET: /api/sessions
-async fn list_sessions(State(pool): State<PgPool>) -> Result<Json<SessionList>, AppError> {
-    Ok(Json(session::list(&pool).await?))
+async fn list_sessions(
+    State(pool): State<PgPool>,
+    Query(query): Query<ListQuery>,
+) -> Result<Json<SessionList>, AppError> {
+    Ok(Json(session::list(&pool, query.hidden).await?))
 }
 
 /// PATCH: /api/sessions/{session_id}
-async fn rename_session(
+async fn update_session(
     State(pool): State<PgPool>,
     Path(session_id): Path<SessionId>,
-    Json(body): Json<RenamePayload>,
+    Json(body): Json<UpdatePayload>,
 ) -> Result<Json<Summary>, AppError> {
-    let label = clean_label(body.label)?;
+    let label = match body.label {
+        Change::Keep => Change::Keep,
+        Change::Set(label) => Change::Set(clean_label(label)?),
+    };
 
-    session::rename(&pool, session_id.as_str(), label.as_deref())
+    session::update(&pool, session_id.as_str(), label, body.hidden)
         .await?
         .map(Json)
         .ok_or(AppError::NotFound)
+}
+
+async fn delete_session(
+    State(pool): State<PgPool>,
+    Path(session_id): Path<SessionId>,
+) -> Result<StatusCode, AppError> {
+    if session::delete_hidden(&pool, session_id.as_str()).await? {
+        return Ok(StatusCode::NO_CONTENT);
+    }
+
+    if session::exists(&pool, session_id.as_str()).await? {
+        return Err(AppError::Conflict("hide the session before deleting it"));
+    }
+
+    Err(AppError::NotFound)
 }
 
 /// GET: /api/sessions/{session_id}/track

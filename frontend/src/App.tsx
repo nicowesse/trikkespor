@@ -56,7 +56,6 @@ export default function App() {
         </header>
 
         <section>
-          <h2 className="mb-4 border-b-2 border-gray-100 py-2 text-2xl">Trips</h2>
           <SessionList selectedId={selectedSession} onSelect={setSelectedSession} />
         </section>
       </aside>

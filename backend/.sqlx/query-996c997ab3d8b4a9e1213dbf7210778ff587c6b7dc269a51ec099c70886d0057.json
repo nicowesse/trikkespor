@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM app.sessions WHERE session_id = $1 AND hidden_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "996c997ab3d8b4a9e1213dbf7210778ff587c6b7dc269a51ec099c70886d0057"
+}

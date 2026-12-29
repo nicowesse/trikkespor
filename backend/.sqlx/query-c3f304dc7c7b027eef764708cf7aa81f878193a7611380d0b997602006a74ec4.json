@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE app.sessions SET label = $2 WHERE session_id = $1\n         RETURNING session_id, first_reading, last_reading,\n                   motion_count, location_count, other_count, label,\n                   hard_jolts, measured_seconds, comfort_version",
+  "query": "\n            SELECT session_id, first_reading, last_reading, motion_count, location_count, other_count, label,\n                hard_jolts, measured_seconds, comfort_version\n            FROM app.sessions\n            WHERE (hidden_at IS NOT NULL) = $1\n            ORDER BY first_reading DESC\n            LIMIT 100\n        ",
   "describe": {
     "columns": [
       {
@@ -116,8 +116,7 @@
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Text"
+        "Bool"
       ]
     },
     "nullable": [
@@ -133,5 +132,5 @@
       true
     ]
   },
-  "hash": "5a841c505aacc0969d5a9ae2cc1c864acab000be0bc022987cdd5f32afa8e39c"
+  "hash": "c3f304dc7c7b027eef764708cf7aa81f878193a7611380d0b997602006a74ec4"
 }

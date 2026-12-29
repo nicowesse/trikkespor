@@ -1,0 +1,1 @@
+ALTER TABLE app.sessions ADD COLUMN hidden_at TIMESTAMPTZ;

@@ -20,19 +20,26 @@ export class HttpError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(path, init)
   if (!res.ok) {
     const text = await res.text()
     throw new HttpError(res.status, text || `${init?.method ?? 'GET'} ${path}: ${res.status}`)
   }
+  return res
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await send(path, init)
   return res.json() as Promise<T>
 }
 
-export async function listSessions(signal?: AbortSignal): Promise<SessionSummary[]> {
-  return request<{ sessions: SessionSummary[] }>('/api/sessions', { signal }).then(
-    (b) => b.sessions,
-  )
+export async function listSessions(
+  hidden: boolean,
+  signal?: AbortSignal,
+): Promise<SessionSummary[]> {
+  const path = `/api/sessions?hidden=${hidden}`
+  return request<{ sessions: SessionSummary[] }>(path, { signal }).then((b) => b.sessions)
 }
 
 export type Track = {
@@ -65,15 +72,19 @@ export async function fetchComfort(sessionId: string, signal?: AbortSignal): Pro
   return request(`/api/sessions/${encodeURIComponent(sessionId)}/comfort`, { signal })
 }
 
-export async function renameSession(
+export async function updateSession(
   sessionId: string,
-  label: string | null,
+  changes: { label?: string | null; hidden?: boolean },
 ): Promise<SessionSummary> {
   return request(`/api/sessions/${encodeURIComponent(sessionId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ label }),
+    body: JSON.stringify(changes),
   })
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  await send(`/api/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' })
 }
 
 export function fetchHealth(signal?: AbortSignal): Promise<{ status: string }> {

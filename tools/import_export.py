@@ -110,7 +110,11 @@ def request(url, body=None):
 
 
 def get_sessions(base_url):
-    return json.loads(request(f"{base_url}/api/sessions"))["sessions"]
+    return [
+        session
+        for hidden in ("false", "true")
+        for session in json.loads(request(f"{base_url}/api/sessions?hidden={hidden}"))["sessions"]
+    ]
 
 
 def check_overlap(sessions, session_id, readings):

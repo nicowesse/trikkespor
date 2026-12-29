@@ -150,7 +150,17 @@ export default function TrackMap({
     >
       {baseMap === 'satellite' && (
         <Source id="satellite" type="raster" {...satellite}>
-          <Layer id="satellite" type="raster" beforeId="tram-tracks" />
+          <Layer
+            id="satellite"
+            type="raster"
+            beforeId="tram-tracks"
+            paint={{
+              'raster-saturation': -0.7,
+              'raster-contrast': 0.2,
+              'raster-brightness-min': 0.3,
+              'raster-brightness-max': 1.0,
+            }}
+          />
         </Source>
       )}
 
