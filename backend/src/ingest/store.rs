@@ -46,7 +46,8 @@ pub(super) async fn save(
             UPDATE app.sessions
             SET motion_count   = motion_count + $2,
                 location_count = location_count + $3,
-                other_count    = other_count + $4
+                other_count    = other_count + $4,
+                comfort_version = CASE WHEN $2 + $3 = 0 THEN comfort_version END
             WHERE session_id = $1
         ",
             push.session_id.as_str(),
@@ -80,6 +81,7 @@ async fn insert_motion(
         return Ok(0);
     }
 
+    // We build vectors for each column coming in. Then we can dump everything into the database using UNNEST
     let sensors: Vec<&str> = rows.iter().map(|r| r.sensor.as_str()).collect();
     let times: Vec<DateTime<Utc>> = rows.iter().map(|r| r.time).collect();
     let xs: Vec<f64> = rows.iter().map(|r| r.x).collect();
@@ -116,21 +118,22 @@ async fn insert_location(
         return Ok(0);
     }
 
-    let column = |field: fn(&LocationRow) -> Option<f64>| -> Vec<Option<f64>> {
+    let collect_nullable_column = |field: fn(&LocationRow) -> Option<f64>| -> Vec<Option<f64>> {
         rows.iter().map(field).collect()
     };
 
-    let times: Vec<DateTime<Utc>> = rows.iter().map(|r| r.time).collect();
+    // We build vectors for each column coming in. Then we can dump everything into the database using UNNEST
+    let times: Vec<DateTime<Utc>> = rows.iter().map(|r| r.time).collect(); // We have to use the raw code version, since the columns are not nullable
     let latitudes: Vec<f64> = rows.iter().map(|r| r.latitude).collect();
     let longitudes: Vec<f64> = rows.iter().map(|r| r.longitude).collect();
-    let altitudes = column(|r| r.altitude);
-    let altitudes_msl = column(|r| r.altitude_msl);
-    let speeds = column(|r| r.speed);
-    let bearings = column(|r| r.bearing);
-    let horizontal_accuracies = column(|r| r.horizontal_accuracy);
-    let vertical_accuracies = column(|r| r.vertical_accuracy);
-    let speed_accuracies = column(|r| r.speed_accuracy);
-    let bearing_accuracies = column(|r| r.bearing_accuracy);
+    let altitudes = collect_nullable_column(|r| r.altitude); // We use a helper to extract the column data
+    let altitudes_msl = collect_nullable_column(|r| r.altitude_msl);
+    let speeds = collect_nullable_column(|r| r.speed);
+    let bearings = collect_nullable_column(|r| r.bearing);
+    let horizontal_accuracies = collect_nullable_column(|r| r.horizontal_accuracy);
+    let vertical_accuracies = collect_nullable_column(|r| r.vertical_accuracy);
+    let speed_accuracies = collect_nullable_column(|r| r.speed_accuracy);
+    let bearing_accuracies = collect_nullable_column(|r| r.bearing_accuracy);
 
     let result = sqlx::query!(
         "INSERT INTO app.location_readings (
@@ -170,6 +173,7 @@ async fn insert_other(
         return Ok(0);
     }
 
+    // We build vectors for each column coming in. Then we can dump everything into the database using UNNEST
     let sensors: Vec<&str> = rows.iter().map(|r| r.sensor.as_str()).collect();
     let times: Vec<DateTime<Utc>> = rows.iter().map(|r| r.time).collect();
     let datas: Vec<serde_json::Value> = rows.iter().map(|r| r.data.clone()).collect();

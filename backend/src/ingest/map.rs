@@ -9,33 +9,6 @@ use crate::ingest::DataPayload;
 
 use super::wire::{LocationPayload, ReadingPayload, XYZSensorPayload};
 
-#[derive(Debug, PartialEq)]
-pub(super) struct LocationRow {
-    pub(super) session_id: String,
-    pub(super) time: DateTime<Utc>,
-    pub(super) latitude: f64,
-    pub(super) longitude: f64,
-    pub(super) altitude: Option<f64>,
-    pub(super) altitude_msl: Option<f64>,
-    pub(super) speed: Option<f64>,
-    pub(super) bearing: Option<f64>,
-    pub(super) horizontal_accuracy: Option<f64>,
-    pub(super) vertical_accuracy: Option<f64>,
-    pub(super) speed_accuracy: Option<f64>,
-    pub(super) bearing_accuracy: Option<f64>,
-}
-
-#[derive(Debug, PartialEq)]
-pub(super) struct MotionRow {
-    pub(super) session_id: String,
-    pub(super) sensor: String,
-    pub(super) time: DateTime<Utc>,
-    pub(super) x: f64,
-    pub(super) y: f64,
-    pub(super) z: f64,
-    pub(super) accuracy: Option<i16>,
-}
-
 const NEVER_STORE: &[&str] = &[
     "camera",
     "mqtt",
@@ -44,13 +17,16 @@ const NEVER_STORE: &[&str] = &[
     "bluetoothmetadata",
 ];
 
-#[derive(Debug, PartialEq)]
-pub(super) struct OtherRow {
-    pub(super) session_id: String,
-    pub(super) sensor: String,
-    pub(super) time: DateTime<Utc>,
-    pub(super) data: serde_json::Value,
-}
+const MOTION_SENSORS: &[&str] = &[
+    "accelerometer",
+    "gyroscope",
+    "magnetometer",
+    "gravity",
+    "totalacceleration",
+    "accelerometeruncalibrated",
+    "gyroscopeuncalibrated",
+    "magnetometeruncalibrated",
+];
 
 #[derive(Debug, thiserror::Error)]
 pub(super) enum MappingError {
@@ -94,44 +70,20 @@ impl MappingError {
     }
 }
 
-const MOTION_SENSORS: &[&str] = &[
-    "accelerometer",
-    "gyroscope",
-    "magnetometer",
-    "gravity",
-    "totalacceleration",
-    "accelerometeruncalibrated",
-    "gyroscopeuncalibrated",
-    "magnetometeruncalibrated",
-];
-
-pub(super) fn motion_row(
-    session_id: &str,
-    reading: &ReadingPayload,
-) -> Result<MotionRow, MappingError> {
-    if !MOTION_SENSORS.contains(&reading.name.as_str()) {
-        return Err(MappingError::SensorNotSupported(reading.name.clone()));
-    }
-
-    let accuracy = reading
-        .accuracy
-        .as_ref()
-        .and_then(|v| v.as_i64())
-        .and_then(|n| i16::try_from(n).ok())
-        .filter(|v| (0..=3).contains(v));
-
-    let time = parse_reading_time(&reading.time)?;
-    let XYZSensorPayload { x, y, z } = XYZSensorPayload::deserialize(&reading.values)?;
-
-    Ok(MotionRow {
-        session_id: session_id.to_owned(),
-        sensor: reading.name.clone(),
-        time,
-        x,
-        y,
-        z,
-        accuracy,
-    })
+#[derive(Debug, PartialEq)]
+pub(super) struct LocationRow {
+    pub(super) session_id: String,
+    pub(super) time: DateTime<Utc>,
+    pub(super) latitude: f64,
+    pub(super) longitude: f64,
+    pub(super) altitude: Option<f64>,
+    pub(super) altitude_msl: Option<f64>,
+    pub(super) speed: Option<f64>,
+    pub(super) bearing: Option<f64>,
+    pub(super) horizontal_accuracy: Option<f64>,
+    pub(super) vertical_accuracy: Option<f64>,
+    pub(super) speed_accuracy: Option<f64>,
+    pub(super) bearing_accuracy: Option<f64>,
 }
 
 pub(super) fn location_row(
@@ -172,6 +124,54 @@ pub(super) fn location_row(
 
 fn unknown_if_negative(v: Option<f64>) -> Option<f64> {
     v.filter(|x| *x >= 0.0)
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) struct MotionRow {
+    pub(super) session_id: String,
+    pub(super) sensor: String,
+    pub(super) time: DateTime<Utc>,
+    pub(super) x: f64,
+    pub(super) y: f64,
+    pub(super) z: f64,
+    pub(super) accuracy: Option<i16>,
+}
+
+pub(super) fn motion_row(
+    session_id: &str,
+    reading: &ReadingPayload,
+) -> Result<MotionRow, MappingError> {
+    if !MOTION_SENSORS.contains(&reading.name.as_str()) {
+        return Err(MappingError::SensorNotSupported(reading.name.clone()));
+    }
+
+    let accuracy = reading
+        .accuracy
+        .as_ref()
+        .and_then(|v| v.as_i64())
+        .and_then(|n| i16::try_from(n).ok())
+        .filter(|v| (0..=3).contains(v));
+
+    let time = parse_reading_time(&reading.time)?;
+    let XYZSensorPayload { x, y, z } = XYZSensorPayload::deserialize(&reading.values)?;
+
+    Ok(MotionRow {
+        session_id: session_id.to_owned(),
+        sensor: reading.name.clone(),
+        time,
+        x,
+        y,
+        z,
+        accuracy,
+    })
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) struct OtherRow {
+    pub(super) session_id: String,
+    pub(super) sensor: String,
+    pub(super) time: DateTime<Utc>,
+    pub(super) data: serde_json::Value,
 }
 
 pub(super) fn other_row(

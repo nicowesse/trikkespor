@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT motion_count, location_count, hard_jolts, measured_seconds, comfort_version\n         FROM app.sessions WHERE session_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "motion_count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "motion_count"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "location_count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "location_count"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "hard_jolts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "hard_jolts"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "measured_seconds",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "measured_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "comfort_version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "comfort_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "94f6f6fdc0d0fb30500bd14977d938c7eb834000f5676b297df2bfa6575e1bb7"
+}

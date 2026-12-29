@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use crate::ids::{DeviceId, SessionId};
 
+/// Payloads
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct DataPayload {

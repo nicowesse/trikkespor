@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app.sessions\n         SET hard_jolts = $2, measured_seconds = $3, comfort_version = $4\n         WHERE session_id = $1 AND motion_count = $5 AND location_count = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4",
+        "Float8",
+        "Int4",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eb0141f6c65c1b41a5183df497d0490c25cd7383c2219af8e80a71f9e7e63a9c"
+}

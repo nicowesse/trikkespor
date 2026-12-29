@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE app.sessions SET label = $2 WHERE session_id = $1\n         RETURNING session_id, first_reading, last_reading,\n                   motion_count, location_count, other_count, label",
+  "query": "\n            SELECT session_id, first_reading, last_reading, motion_count, location_count, other_count, label,\n                hard_jolts, measured_seconds, comfort_version\n            FROM app.sessions\n            ORDER BY first_reading DESC\n            LIMIT 100\n        ",
   "describe": {
     "columns": [
       {
@@ -79,13 +79,43 @@
             "name": "label"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "hard_jolts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "hard_jolts"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "measured_seconds",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "measured_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "comfort_version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "comfort_version"
+          }
+        }
       }
     ],
     "parameters": {
-      "Left": [
-        "Text",
-        "Text"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -94,8 +124,11 @@
       false,
       false,
       false,
+      true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "c05e53c59a44d46c1f37285c2a1a174a8b8411eb73143f537af92b49b2ff03c0"
+  "hash": "f6c8b43f9f684930c33d7eb8e2eac5a2b4f6834938203479873628309ff0fedb"
 }

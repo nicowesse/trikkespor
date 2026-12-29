@@ -6,6 +6,8 @@ export type SessionSummary = {
   location_count: number
   other_count: number
   label: string | null
+  // null until fetchComfort has calculated it
+  comfort: Comfort | null
 }
 
 export class HttpError extends Error {

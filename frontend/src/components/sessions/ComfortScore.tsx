@@ -1,15 +1,27 @@
-import { fetchComfort } from '../../api'
+import { fetchComfort, type Comfort } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
 
 const rateFormatter = new Intl.NumberFormat('en', { maximumFractionDigits: 1 })
 
-export default function ComfortScore({ sessionId }: { sessionId: string }) {
+type Props = {
+  sessionId: string
+  comfort: Comfort | null
+}
+
+export default function ComfortScore({ sessionId, comfort }: Props) {
+  return comfort ? <Score comfort={comfort} /> : <CalculatedScore sessionId={sessionId} />
+}
+
+function CalculatedScore({ sessionId }: { sessionId: string }) {
   const [state] = useFetch((signal) => fetchComfort(sessionId, signal), [sessionId])
 
   if (state.status === 'loading') return <span className="text-xs opacity-50">Calculating…</span>
   if (state.status === 'error') return <span className="text-xs">Could not load comfort</span>
 
-  const { hard_jolts, per_10_min } = state.data
+  return <Score comfort={state.data} />
+}
+
+function Score({ comfort: { hard_jolts, per_10_min } }: { comfort: Comfort }) {
   if (per_10_min === null) return <span className="text-xs">No motion data</span>
 
   return (

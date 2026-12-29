@@ -49,7 +49,7 @@ export default function SessionList({ selectedId, onSelect }: Props) {
             </Field>
 
             <Field label="Comfort">
-              <ComfortScore sessionId={s.session_id} />
+              <ComfortScore sessionId={s.session_id} comfort={s.comfort} />
             </Field>
 
             <Field label="Reading Counts">
@@ -70,7 +70,8 @@ export default function SessionList({ selectedId, onSelect }: Props) {
               <span className="text-xs">
                 {new Date(s.first_reading).toLocaleString('nb-NO', dateOptions)}
                 {' → '}
-                {new Date(s.last_reading).toLocaleString('nb-NO', { timeStyle: 'short' })}
+                {new Date(s.last_reading).toLocaleString('nb-NO', { timeStyle: 'short' })}(
+                {formatDuration(new Date(s.first_reading), new Date(s.last_reading))})
               </span>
             </Field>
           </li>
@@ -78,4 +79,14 @@ export default function SessionList({ selectedId, onSelect }: Props) {
       })}
     </ul>
   )
+}
+
+function formatDuration(startDate: Date, endDate: Date): string {
+  const diffInMs = Math.abs(endDate - startDate)
+  const totalMinutes = Math.floor(diffInMs / (1000 * 60))
+
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+
+  return `${hours}h ${minutes}m`
 }
