@@ -1,22 +1,21 @@
-import { Map, Source, Layer } from '@vis.gl/react-maplibre'
-import 'maplibre-gl/dist/maplibre-gl.css'
-
+import { Layer, Map, Source } from '@vis.gl/react-maplibre'
 import type { FeatureCollection, LineString } from 'geojson'
 import { useMemo } from 'react'
 
-import type { Track } from '../../api'
-import { colors, lineWidths, spline, mapStyle } from './style'
-
+import 'maplibre-gl/dist/maplibre-gl.css'
 import './maplibreSetup'
+
+import type { Track } from '../../api'
 import {
+  boundsOf,
+  lerpValue,
+  lineColor,
+  lineWidth,
   percentile,
   smooth,
   smoothPoint,
-  lerpValue,
-  boundsOf,
-  lineWidth,
-  lineColor,
 } from './helpers'
+import { colors, lineWidths, mapStyle, spline } from './style'
 
 type TrackFeatures = FeatureCollection<LineString, { value: number | null }>
 

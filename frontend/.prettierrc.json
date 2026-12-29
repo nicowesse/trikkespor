@@ -3,5 +3,6 @@
   "singleQuote": true,
   "printWidth": 100,
   "tailwindFunctions": ["twMerge"],
-  "plugins": ["prettier-plugin-tailwindcss"]
+  "importOrder": ["<THIRD_PARTY_MODULES>", "", "^[./]"],
+  "plugins": ["@ianvs/prettier-plugin-sort-imports", "prettier-plugin-tailwindcss"]
 }

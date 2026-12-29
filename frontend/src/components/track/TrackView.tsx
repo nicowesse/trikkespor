@@ -1,7 +1,7 @@
-import { useFetch } from '../../hooks/useFetch'
 import { fetchTrack } from '../../api'
-import TrackMap from './TrackMap'
+import { useFetch } from '../../hooks/useFetch'
 import Box from '../Box'
+import TrackMap from './TrackMap'
 
 type Props = {
   sessionId: string

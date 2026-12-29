@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react'
+import { useRef, useState } from 'react'
+
 import { renameSession, type SessionSummary } from '../../api'
 
 export default function LabelInput({

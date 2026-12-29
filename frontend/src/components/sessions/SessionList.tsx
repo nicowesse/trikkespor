@@ -1,9 +1,8 @@
 import { listSessions, type SessionSummary } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
-
-import LabelInput from './LabelInput'
 import Field from '../Field'
 import Pill from '../Pill'
+import LabelInput from './LabelInput'
 
 const dateOptions: Intl.DateTimeFormatOptions = {
   dateStyle: 'short',

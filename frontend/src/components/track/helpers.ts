@@ -1,5 +1,6 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
-import type { Segment, Coordinate } from '../../api'
+
+import type { Coordinate, Segment } from '../../api'
 
 export function percentile(sorted: number[], p: number): number {
   return sorted[Math.floor((sorted.length - 1) * p)] ?? 0
