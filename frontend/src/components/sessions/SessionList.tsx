@@ -2,6 +2,7 @@ import { listSessions, type SessionSummary } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
 import Field from '../Field'
 import Pill from '../Pill'
+import ComfortScore from './ComfortScore'
 import LabelInput from './LabelInput'
 
 const dateOptions: Intl.DateTimeFormatOptions = {
@@ -45,6 +46,10 @@ export default function SessionList({ selectedId, onSelect }: Props) {
             />
             <Field label="Session">
               <LabelInput session={s} onSaved={replaceSession} />
+            </Field>
+
+            <Field label="Comfort">
+              <ComfortScore sessionId={s.session_id} />
             </Field>
 
             <Field label="Reading Counts">

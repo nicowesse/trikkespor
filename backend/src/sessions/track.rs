@@ -19,6 +19,10 @@ pub(super) struct Segment {
     pub(super) roughness: Option<f64>,
     pub(super) sideways_motion: Option<f64>,
     pub(super) forwards_motion: Option<f64>,
+    /// Strongest forwards/backwards force in m/s², averaged over 1 s to remove vibration
+    pub(super) peak_force: Option<f64>,
+    /// Fastest change of that force, in m/s³
+    pub(super) peak_jerk: Option<f64>,
     pub(super) speed: Option<f64>,
 }
 
@@ -49,6 +53,8 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             calculations.roughness,
             calculations.sideways_motion,
             calculations.forwards_motion,
+            peaks.peak_force,
+            peaks.peak_jerk,
             CASE WHEN p.speed >= 0 THEN p.speed END AS speed
         FROM points p
         CROSS JOIN LATERAL (
@@ -60,6 +66,23 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
             AND m.sensor = 'accelerometer'
             AND m.time >= p.time AND m.time < p.next_time
         ) AS calculations
+        CROSS JOIN LATERAL (
+            SELECT max(abs(force)) AS peak_force, max(abs(jerk)) AS peak_jerk
+            FROM (
+                SELECT m.time,
+                    avg(y) OVER (ORDER BY m.time
+                        RANGE BETWEEN '0.5 s' PRECEDING AND '0.5 s' FOLLOWING) AS force,
+                    avg(y) OVER (ORDER BY m.time RANGE BETWEEN CURRENT ROW AND '1 s' FOLLOWING)
+                    - avg(y) OVER (ORDER BY m.time RANGE BETWEEN '1 s' PRECEDING AND CURRENT ROW)
+                        AS jerk
+                FROM app.motion_readings m
+                WHERE m.session_id = $1
+                AND m.sensor = 'accelerometer'
+                AND m.time >= p.time - INTERVAL '1 s'
+                AND m.time <= p.next_time + INTERVAL '1 s'
+            ) AS nearby
+            WHERE nearby.time >= p.time AND nearby.time < p.next_time
+        ) AS peaks
         WHERE p.next_time IS NOT NULL
         ORDER BY p.time
     "#,
@@ -75,6 +98,8 @@ pub(super) async fn segments(pool: &PgPool, session_id: &str) -> Result<Vec<Segm
         roughness: r.roughness,
         sideways_motion: r.sideways_motion,
         forwards_motion: r.forwards_motion,
+        peak_force: r.peak_force,
+        peak_jerk: r.peak_jerk,
         speed: r.speed,
     })
     .fetch_all(pool)

@@ -13,7 +13,9 @@ import {
   accelerationLineColor,
   arrows,
   colors,
+  comfortLineColor,
   defaultBounds,
+  discomfort,
   endValues,
   lineWidth,
   lineWidths,
@@ -25,7 +27,12 @@ import {
 
 type TrackFeatures = FeatureCollection<
   LineString,
-  { roughness: number | null; forwards: number | null; speed: number | null }
+  {
+    roughness: number | null
+    forwards: number | null
+    speed: number | null
+    discomfort: number | null
+  }
 >
 
 const PIECES = 8
@@ -110,6 +117,7 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
       colors.braking,
       colors.missing,
     ),
+    comfort: comfortLineColor(colors.calm, colors.uneasy, colors.braking, colors.missing),
   }
 
   return (
@@ -200,6 +208,7 @@ function toGeoJson(
           roughness: lerpValue(startRoughness, endRoughness, (t0 + t1) / 2),
           forwards: lerpValue(startForwards, endForwards, (t0 + t1) / 2),
           speed: lerpValue(startSpeed, endSpeed, (t0 + t1) / 2),
+          discomfort: discomfort(s),
         },
       }
     })

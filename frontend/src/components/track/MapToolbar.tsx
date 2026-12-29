@@ -1,4 +1,4 @@
-export type LineStyle = 'roughness' | 'acceleration'
+export type LineStyle = 'roughness' | 'acceleration' | 'comfort'
 export type WidthStyle = 'speed' | 'roughness'
 
 type Option<T> = { value: T; label: string }
@@ -6,6 +6,7 @@ type Option<T> = { value: T; label: string }
 const lineStyles: Option<LineStyle>[] = [
   { value: 'roughness', label: 'Roughness' },
   { value: 'acceleration', label: 'Acceleration' },
+  { value: 'comfort', label: 'Comfort' },
 ]
 
 const widthStyles: Option<WidthStyle>[] = [
@@ -14,7 +15,7 @@ const widthStyles: Option<WidthStyle>[] = [
 ]
 
 const buttonClasses =
-  'cursor-pointer rounded-full px-3 py-1.5 transition-colors bg-gray-50 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none aria-pressed:bg-gray-800 aria-pressed:text-white'
+  'cursor-pointer rounded-full px-3 py-1.5 text-xs transition-colors bg-gray-50 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none aria-pressed:bg-gray-800 aria-pressed:text-white'
 
 type Props = {
   lineStyle: LineStyle

@@ -1,7 +1,7 @@
 import { layers, namedFlavor } from '@protomaps/basemaps'
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
 
-import type { Coordinate } from '../../api'
+import type { Coordinate, Segment } from '../../api'
 
 export const colors = {
   low: 'hsl(120 85% 55%)',
@@ -12,12 +12,17 @@ export const colors = {
   accelerating: 'hsl(120 85% 40%)',
   steady: 'hsl(50 90% 60%)',
   braking: 'hsl(0 80% 55%)',
+  calm: 'hsl(220 15% 82%)',
+  uneasy: 'hsl(45 95% 55%)',
   tram: 'hsl(200 70% 55%)',
 }
 
 export const lineWidths = { min: 3, max: 12 }
 // In m/s, like the data. The typical speed gets the middle line width
 export const speeds = { typical: 20 / 3.6, top: 70 / 3.6 }
+// The peak jerk (m/s³) and force (m/s²) that count as fully uncomfortable.
+// The jerk limit is also HARD_JOLT in the backend's comfort.rs
+export const discomfortLimits = { jerk: 0.8, force: 1.2 }
 export const spline = {
   smoothing: 0.8,
   tension: 0,
@@ -126,6 +131,26 @@ export function accelerationLineColor(
       braking,
     ],
   ]
+}
+
+export function comfortLineColor(
+  calm: string,
+  uneasy: string,
+  uncomfortable: string,
+  missing: string,
+): ExpressionSpecification {
+  return [
+    'case',
+    ['==', ['get', 'discomfort'], null],
+    missing,
+    ['interpolate', ['linear'], ['get', 'discomfort'], 0.4, calm, 0.7, uneasy, 1, uncomfortable],
+  ]
+}
+
+// 0 is calm, 1 is at the limit for jerk or force, whichever is worse
+export function discomfort({ peak_jerk, peak_force }: Segment): number | null {
+  if (peak_jerk === null || peak_force === null) return null
+  return Math.max(peak_jerk / discomfortLimits.jerk, peak_force / discomfortLimits.force)
 }
 
 export function endValues(

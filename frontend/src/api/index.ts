@@ -48,11 +48,19 @@ export type Segment = {
   roughness: number | null
   sideways_motion: number | null
   forwards_motion: number | null
+  peak_force: number | null
+  peak_jerk: number | null
   speed: number | null
 }
 
 export async function fetchTrack(sessionId: string, signal?: AbortSignal): Promise<Track> {
   return request(`/api/sessions/${encodeURIComponent(sessionId)}/track`, { signal })
+}
+
+export type Comfort = { hard_jolts: number; per_10_min: number | null }
+
+export async function fetchComfort(sessionId: string, signal?: AbortSignal): Promise<Comfort> {
+  return request(`/api/sessions/${encodeURIComponent(sessionId)}/comfort`, { signal })
 }
 
 export async function renameSession(
