@@ -8,13 +8,14 @@ export const colors = {
   high: 'hsl(0 80% 55%)',
   missing: 'hsl(220 10% 65%)',
   casing: 'hsl(0 0% 100%)',
-  arrow: 'hsl(220 60% 30%)',
+  arrow: 'hsl(220 60% 100%)',
   accelerating: 'hsl(120 85% 40%)',
   steady: 'hsl(50 90% 60%)',
   braking: 'hsl(0 80% 55%)',
   calm: 'hsl(220 15% 82%)',
   uneasy: 'hsl(45 95% 55%)',
   tram: 'hsl(200 70% 55%)',
+  jolt: 'hsl(285 70% 45%)',
 }
 
 export const lineWidths = { min: 3, max: 12 }
@@ -31,6 +32,8 @@ export const spline = {
 export const slideDuration = 400
 export const snapping = { enabled: true, keepRight: true }
 export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.5, maxSize: 1.5 }
+// sameJolt is in ms, and matches SAME_JOLT in the backend's comfort.rs
+export const jolts = { sameJolt: 3000, minRadius: 4, maxRadius: 10 }
 
 const origin = window.location.origin
 const features = {
@@ -120,6 +123,16 @@ export const mapStyle: StyleSpecification = {
     ...baseLayers.filter((l) => l.type === 'symbol'),
     ...tramStopLayers,
   ],
+}
+
+// The host must also be allowed by connect-src in the Caddyfile
+export const satellite = {
+  tiles: [
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  ],
+  tileSize: 256,
+  maxzoom: 19,
+  attribution: 'Powered by Esri | Esri, Maxar, Earthstar Geographics, and the GIS User Community',
 }
 
 type Range = { low: number; high: number }

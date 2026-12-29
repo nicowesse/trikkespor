@@ -7,7 +7,9 @@ import './maplibreSetup'
 
 import type { Segment, Track } from '../../api'
 import { arrowImage, toArrows } from './arrows'
+import type { BaseMap } from './BaseMapToolbar'
 import { boundsOf, lerpValue, percentile, smooth, smoothPoint } from './helpers'
+import { toJolts } from './jolts'
 import type { LineStyle, WidthStyle } from './MapToolbar'
 import {
   accelerationLineColor,
@@ -16,11 +18,14 @@ import {
   comfortLineColor,
   defaultBounds,
   discomfort,
+  discomfortLimits,
   endValues,
+  jolts,
   lineWidth,
   lineWidths,
   mapStyle,
   roughnessLineColor,
+  satellite,
   speeds,
   spline,
 } from './style'
@@ -47,10 +52,24 @@ function getEdges(
   return [percentile(vals, lowerPercentile) || 0, percentile(vals, upperPercentile) || 1]
 }
 
-type Props = { track?: Track; moving: boolean; lineStyle: LineStyle; widthStyle: WidthStyle }
+type Props = {
+  track?: Track
+  moving: boolean
+  lineStyle: LineStyle
+  widthStyle: WidthStyle
+  showJolts: boolean
+  baseMap: BaseMap
+}
 
-export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props) {
-  const { bounds, low, high, forwardsLimit, geojson, arrowGeoJson } = useMemo(() => {
+export default function TrackMap({
+  track,
+  moving,
+  lineStyle,
+  widthStyle,
+  showJolts,
+  baseMap,
+}: Props) {
+  const { bounds, low, high, forwardsLimit, geojson, arrowGeoJson, joltGeoJson } = useMemo(() => {
     const segments = track?.segments ?? []
 
     const smoothed_roughness = smooth(
@@ -87,6 +106,7 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
         moving ? PIECES_WHILE_MOVING : PIECES,
       ),
       arrowGeoJson: toArrows(moving ? [] : segments),
+      joltGeoJson: toJolts(segments),
     }
   }, [track, moving])
 
@@ -128,6 +148,12 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
       onLoad={(e) => e.target.addImage('arrow', arrowImage(colors.arrow), { pixelRatio: 2 })}
       ref={mapRef}
     >
+      {baseMap === 'satellite' && (
+        <Source id="satellite" type="raster" {...satellite}>
+          <Layer id="satellite" type="raster" beforeId="tram-tracks" />
+        </Source>
+      )}
+
       <Source id="track" type="geojson" data={geojson} tolerance={0}>
         <Layer
           id="track-casing"
@@ -172,6 +198,29 @@ export default function TrackMap({ track, moving, lineStyle, widthStyle }: Props
               arrows.maxSize,
             ],
             'symbol-sort-key': ['-', ['get', 'strength']],
+          }}
+          beforeId="tram-stops"
+        />
+      </Source>
+
+      <Source id="jolts" type="geojson" data={joltGeoJson}>
+        <Layer
+          id="track-jolts"
+          type="circle"
+          layout={{ visibility: showJolts ? 'visible' : 'none' }}
+          paint={{
+            'circle-radius': [
+              'interpolate',
+              ['linear'],
+              ['get', 'jerk'],
+              discomfortLimits.jerk,
+              jolts.minRadius,
+              discomfortLimits.jerk * 2,
+              jolts.maxRadius,
+            ],
+            'circle-color': colors.jolt,
+            'circle-stroke-color': colors.casing,
+            'circle-stroke-width': 2,
           }}
           beforeId="tram-stops"
         />

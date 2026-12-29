@@ -1,3 +1,5 @@
+import { buttonClasses } from './toolbarClasses'
+
 export type LineStyle = 'roughness' | 'acceleration' | 'comfort'
 export type WidthStyle = 'speed' | 'roughness'
 
@@ -14,9 +16,6 @@ const widthStyles: Option<WidthStyle>[] = [
   { value: 'roughness', label: 'Roughness' },
 ]
 
-const buttonClasses =
-  'cursor-pointer rounded-full px-3 py-1.5 text-xs transition-colors bg-gray-50 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none aria-pressed:bg-gray-800 aria-pressed:text-white'
-
 type Props = {
   lineStyle: LineStyle
   onLineStyleChange: (lineStyle: LineStyle) => void
@@ -24,6 +23,8 @@ type Props = {
   onWidthStyleChange: (widthStyle: WidthStyle) => void
   snapped: boolean
   onSnappedChange: (snapped: boolean) => void
+  showJolts: boolean
+  onShowJoltsChange: (showJolts: boolean) => void
 }
 
 export default function MapToolbar({
@@ -33,9 +34,11 @@ export default function MapToolbar({
   onWidthStyleChange,
   snapped,
   onSnappedChange,
+  showJolts,
+  onShowJoltsChange,
 }: Props) {
   return (
-    <div className="absolute bottom-8 left-1/2 z-10 flex w-max -translate-x-1/2 gap-3 rounded-full bg-white p-1 text-sm shadow-md">
+    <div className="absolute bottom-8 left-1/2 z-10 flex w-max -translate-x-1/2 gap-3 rounded-full bg-white p-1.5 text-sm shadow-md">
       <Choice label="Colour" options={lineStyles} value={lineStyle} onChange={onLineStyleChange} />
       <Divider />
       <Choice
@@ -45,14 +48,24 @@ export default function MapToolbar({
         onChange={onWidthStyleChange}
       />
       <Divider />
-      <button
-        type="button"
-        aria-pressed={snapped}
-        onClick={() => onSnappedChange(!snapped)}
-        className={buttonClasses}
-      >
-        Snapping
-      </button>
+      <div className="flex gap-1">
+        <button
+          type="button"
+          aria-pressed={snapped}
+          onClick={() => onSnappedChange(!snapped)}
+          className={buttonClasses}
+        >
+          Snapping
+        </button>
+        <button
+          type="button"
+          aria-pressed={showJolts}
+          onClick={() => onShowJoltsChange(!showJolts)}
+          className={buttonClasses}
+        >
+          Jolts
+        </button>
+      </div>
     </div>
   )
 }

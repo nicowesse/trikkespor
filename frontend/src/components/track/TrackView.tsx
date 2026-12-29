@@ -4,6 +4,7 @@ import { fetchTrack, fetchTramTracks, type Track } from '../../api'
 import { useAnimatedValue } from '../../hooks/useAnimatedValue'
 import { useFetch, type FetchState } from '../../hooks/useFetch'
 import Pill from '../Pill'
+import BaseMapToolbar, { type BaseMap } from './BaseMapToolbar'
 import MapToolbar, { type LineStyle, type WidthStyle } from './MapToolbar'
 import { slideTrack, snapToTracks } from './snap'
 import { slideDuration, snapping } from './style'
@@ -13,6 +14,8 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
   const [lineStyle, setLineStyle] = useState<LineStyle>('acceleration')
   const [widthStyle, setWidthStyle] = useState<WidthStyle>('speed')
   const [isSnapped, setIsSnapped] = useState(snapping.enabled)
+  const [showJolts, setShowJolts] = useState(true)
+  const [baseMap, setBaseMap] = useState<BaseMap>('map')
   const [state] = useFetch(
     async (signal) => (sessionId ? fetchTrack(sessionId, signal) : undefined),
     [sessionId],
@@ -49,7 +52,10 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
         moving={progress > 0 && progress < 1}
         lineStyle={lineStyle}
         widthStyle={widthStyle}
+        showJolts={showJolts}
+        baseMap={baseMap}
       />
+      <BaseMapToolbar baseMap={baseMap} onBaseMapChange={setBaseMap} />
       {track && (
         <MapToolbar
           lineStyle={lineStyle}
@@ -58,6 +64,8 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
           onWidthStyleChange={setWidthStyle}
           snapped={isSnapped}
           onSnappedChange={setIsSnapped}
+          showJolts={showJolts}
+          onShowJoltsChange={setShowJolts}
         />
       )}
       <div role="status" className="absolute top-4 left-1/2 z-10 -translate-x-1/2">

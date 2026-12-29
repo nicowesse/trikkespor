@@ -14,7 +14,7 @@ const numberFormatter = new Intl.NumberFormat('nb-NO')
 
 type Props = {
   selectedId: string | null
-  onSelect: (id: string) => void
+  onSelect: (id: string | null) => void
 }
 
 export default function SessionList({ selectedId, onSelect }: Props) {
@@ -35,11 +35,11 @@ export default function SessionList({ selectedId, onSelect }: Props) {
         return (
           <li
             key={s.session_id}
-            className={`relative grid grid-cols-2 gap-3 rounded-md border-2 px-4 py-4 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-400 ${selected ? 'border-gray-300 bg-blue-50' : 'border-gray-200 bg-white'}`}
+            className={`relative grid grid-cols-2 gap-3 rounded-md border bg-gray-100 px-4 py-4 transition-all duration-200 hover:bg-gray-100 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-400 ${selected ? 'border-gray-300' : 'border-transparent'}`}
           >
             <button
               type="button"
-              onClick={() => onSelect(s.session_id)}
+              onClick={() => onSelect(selected ? null : s.session_id)}
               aria-pressed={selected}
               aria-label={`Show ${s.label ?? s.session_id.substring(0, 8)}`}
               className="absolute inset-0 z-5 cursor-pointer rounded-md outline-none"
