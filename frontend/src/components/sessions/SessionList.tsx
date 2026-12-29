@@ -1,39 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { listSessions, type SessionSummary } from './api'
-import { twMerge } from 'tailwind-merge'
-import LabelInput from './components/LabelInput'
+import { useEffect, useState } from 'react'
+import { listSessions, type SessionSummary } from '../../api'
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <span className="flex flex-col">
-      <span className="text-[0.6rem] uppercase opacity-50">{label}</span>
-      <span className="text-sm">{children}</span>
-    </span>
-  )
-}
-
-function Pill({
-  tooltip,
-  className,
-  children,
-}: {
-  tooltip?: string
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <span className="group relative z-10 inline-block align-middle">
-      <span className={twMerge('rounded-full bg-gray-200 px-2 py-0.5 text-xs', className)}>
-        {children}
-      </span>
-      {tooltip && (
-        <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-          {tooltip}
-        </span>
-      )}
-    </span>
-  )
-}
+import LabelInput from './LabelInput'
+import Field from '../Field'
+import Pill from '../Pill'
 
 type State =
   | { status: 'loading' }

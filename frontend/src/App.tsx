@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import SessionList from './SessionList'
-import TrackView from './TrackView'
+import SessionList from './components/sessions/SessionList'
+import TrackView from './components/track/TrackView'
 
 type Health = 'checking' | 'ok' | 'unavailable' | 'unreachable'
 
