@@ -8,7 +8,8 @@ export const colors = {
   high: 'hsl(0 80% 55%)',
   missing: 'hsl(220 10% 65%)',
   casing: 'hsl(0 0% 100%)',
-  arrow: 'hsl(220 60% 100%)',
+  arrow: 'hsl(300 80% 20%)',
+  label: 'hsl(220 60% 25%)',
   accelerating: 'hsl(120 85% 40%)',
   steady: 'hsl(50 90% 60%)',
   braking: 'hsl(0 80% 55%)',
@@ -31,7 +32,7 @@ export const spline = {
 
 export const slideDuration = 400
 export const snapping = { enabled: true, keepRight: true }
-export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.5, maxSize: 1.5 }
+export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.3, maxSize: 0.8 }
 // sameJolt is in ms, and matches SAME_JOLT in the backend's comfort.rs
 export const jolts = { sameJolt: 3000, minRadius: 4, maxRadius: 10 }
 
@@ -97,7 +98,7 @@ const tramStopLayers: LayerSpecification[] = [
       'text-anchor': 'top',
     },
     paint: {
-      'text-color': colors.arrow,
+      'text-color': colors.label,
       'text-halo-color': colors.casing,
       'text-halo-width': 1.5,
     },
@@ -226,3 +227,6 @@ export function endValues(
 
   return [(current + (values[i - 1] ?? current)) / 2, (current + (values[i + 1] ?? current)) / 2]
 }
+
+// The arrow image is only drawn when the map loads, so hot reload would keep the old one
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload())

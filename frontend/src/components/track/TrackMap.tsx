@@ -145,7 +145,7 @@ export default function TrackMap({
       initialViewState={{ bounds, fitBoundsOptions: { padding: 40 } }}
       mapStyle={mapStyle}
       maxBounds={[10.4, 59.8, 11.1, 60.05]}
-      onLoad={(e) => e.target.addImage('arrow', arrowImage(colors.arrow), { pixelRatio: 2 })}
+      onLoad={(e) => e.target.addImage('push-arrow', arrowImage(colors.arrow), { pixelRatio: 2 })}
       ref={mapRef}
     >
       {baseMap === 'satellite' && (
@@ -153,6 +153,32 @@ export default function TrackMap({
           <Layer id="satellite" type="raster" beforeId="tram-tracks" />
         </Source>
       )}
+
+      <Source id="arrows" type="geojson" data={arrowGeoJson}>
+        <Layer
+          id="track-arrows"
+          type="symbol"
+          layout={{
+            'icon-image': 'push-arrow',
+            'icon-anchor': 'bottom',
+            'icon-rotate': ['get', 'rotation'],
+            'icon-rotation-alignment': 'map',
+            'icon-padding': 0,
+            'icon-allow-overlap': ['step', ['zoom'], false, 14, true],
+            'icon-size': [
+              'interpolate',
+              ['linear'],
+              ['get', 'strength'],
+              arrows.minPush,
+              arrows.minSize,
+              arrows.maxPush,
+              arrows.maxSize,
+            ],
+            'symbol-sort-key': ['-', ['get', 'strength']],
+          }}
+          beforeId="tram-stops"
+        />
+      </Source>
 
       <Source id="track" type="geojson" data={geojson} tolerance={0}>
         <Layer
@@ -172,32 +198,6 @@ export default function TrackMap({
           paint={{
             'line-width': lineWidth(widthStyle, widthRange, lineWidths.min, lineWidths.max),
             'line-color': lineColors[lineStyle],
-          }}
-          beforeId="tram-stops"
-        />
-      </Source>
-
-      <Source id="arrows" type="geojson" data={arrowGeoJson}>
-        <Layer
-          id="track-arrows"
-          type="symbol"
-          layout={{
-            'icon-image': 'arrow',
-            'icon-anchor': 'bottom',
-            'icon-rotate': ['get', 'rotation'],
-            'icon-rotation-alignment': 'map',
-            'icon-padding': 0,
-            'icon-allow-overlap': ['step', ['zoom'], false, 14, true],
-            'icon-size': [
-              'interpolate',
-              ['linear'],
-              ['get', 'strength'],
-              arrows.minPush,
-              arrows.minSize,
-              arrows.maxPush,
-              arrows.maxSize,
-            ],
-            'symbol-sort-key': ['-', ['get', 'strength']],
           }}
           beforeId="tram-stops"
         />
