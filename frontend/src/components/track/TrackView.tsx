@@ -15,6 +15,7 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
   const [widthStyle, setWidthStyle] = useState<WidthStyle>('speed')
   const [isSnapped, setIsSnapped] = useState(snapping.enabled)
   const [showJolts, setShowJolts] = useState(true)
+  const [showSpeeds, setShowSpeeds] = useState(false)
   const [baseMap, setBaseMap] = useState<BaseMap>('map')
   const [state] = useFetch(
     async (signal) => (sessionId ? fetchTrack(sessionId, signal) : undefined),
@@ -53,6 +54,7 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
         lineStyle={lineStyle}
         widthStyle={widthStyle}
         showJolts={showJolts}
+        showSpeeds={showSpeeds}
         baseMap={baseMap}
       />
       <BaseMapToolbar baseMap={baseMap} onBaseMapChange={setBaseMap} />
@@ -66,6 +68,8 @@ export default function TrackView({ sessionId }: { sessionId: string | null }) {
           onSnappedChange={setIsSnapped}
           showJolts={showJolts}
           onShowJoltsChange={setShowJolts}
+          showSpeeds={showSpeeds}
+          onShowSpeedsChange={setShowSpeeds}
         />
       )}
       <div role="status" className="absolute top-4 left-1/2 z-10 -translate-x-1/2">

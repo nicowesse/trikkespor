@@ -5,11 +5,12 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './map/maplibreSetup'
 
 import type { Track } from '../../api'
-import { arrows, colors, discomfortLimits, jolts, lineWidths, speeds } from './config'
+import { arrows, colors, discomfortLimits, jolts, lineWidths, speeds, speedSigns } from './config'
 import { arrowImage, toArrows } from './features/arrows'
 import { boundsOf } from './features/helpers'
 import { toJolts } from './features/jolts'
 import { toLine } from './features/line'
+import { speedSignImage, toSpeedSigns } from './features/speedSigns'
 import { defaultBounds, mapStyle, satellite } from './map/baseMap'
 import {
   accelerationLineColor,
@@ -29,6 +30,7 @@ type Props = {
   lineStyle: LineStyle
   widthStyle: WidthStyle
   showJolts: boolean
+  showSpeeds: boolean
   baseMap: BaseMap
 }
 
@@ -38,9 +40,10 @@ export default function TrackMap({
   lineStyle,
   widthStyle,
   showJolts,
+  showSpeeds,
   baseMap,
 }: Props) {
-  const { bounds, line, arrowGeoJson, joltGeoJson } = useMemo(() => {
+  const { bounds, line, arrowGeoJson, joltGeoJson, speedGeoJson } = useMemo(() => {
     const segments = track?.segments ?? []
 
     return {
@@ -48,6 +51,7 @@ export default function TrackMap({
       line: toLine(segments, moving ? PIECES_WHILE_MOVING : PIECES),
       arrowGeoJson: toArrows(moving ? [] : segments),
       joltGeoJson: toJolts(segments),
+      speedGeoJson: toSpeedSigns(moving ? [] : segments),
     }
   }, [track, moving])
 
@@ -86,7 +90,10 @@ export default function TrackMap({
       initialViewState={{ bounds, fitBoundsOptions: { padding: 40 } }}
       mapStyle={mapStyle}
       maxBounds={[10.4, 59.8, 11.1, 60.05]}
-      onLoad={(e) => e.target.addImage('push-arrow', arrowImage(colors.arrow), { pixelRatio: 2 })}
+      onLoad={(e) => {
+        e.target.addImage('push-arrow', arrowImage(colors.arrow), { pixelRatio: 2 })
+        e.target.addImage('speed-sign', speedSignImage(), { pixelRatio: 2 })
+      }}
       ref={mapRef}
     >
       {baseMap === 'satellite' && (
@@ -173,6 +180,25 @@ export default function TrackMap({
             'circle-stroke-color': colors.casing,
             'circle-stroke-width': 2,
           }}
+          beforeId="tram-stops"
+        />
+      </Source>
+
+      <Source id="speed-signs" type="geojson" data={speedGeoJson}>
+        <Layer
+          id="track-speed-signs"
+          type="symbol"
+          layout={{
+            visibility: showSpeeds ? 'visible' : 'none',
+            'icon-image': 'speed-sign',
+            'icon-offset': ['get', 'iconOffset'],
+            'icon-padding': 6,
+            'text-field': ['to-string', ['get', 'kmh']],
+            'text-font': ['Noto Sans Medium'],
+            'text-size': speedSigns.textSize,
+            'text-offset': ['get', 'textOffset'],
+          }}
+          paint={{ 'text-color': colors.label }}
           beforeId="tram-stops"
         />
       </Source>

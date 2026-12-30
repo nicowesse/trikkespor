@@ -12,6 +12,8 @@ export const colors = {
   uneasy: 'hsl(45 95% 55%)',
   tram: 'hsl(200 70% 55%)',
   jolt: 'hsl(285 70% 45%)',
+  sign: 'hsl(0 0% 100%)',
+  signBorder: 'hsl(0 45% 58%)',
 }
 
 export const lineWidths = { min: 3, max: 12 }
@@ -30,6 +32,8 @@ export const snapping = { enabled: true, keepRight: true }
 export const arrows = { minPush: 0.2, maxPush: 0.9, minSize: 0.3, maxSize: 0.8 }
 // sameJolt is in ms, and matches SAME_JOLT in the backend's comfort.rs
 export const jolts = { sameJolt: 3000, minRadius: lineWidths.min * 2.0, maxRadius: 12 }
+// Sizes and distance from the line in pixels, spacing in metres
+export const speedSigns = { spacing: 25, minKmh: 5, size: 20, textSize: 9, distance: 24 }
 
-// The arrow image is only drawn when the map loads, so hot reload would keep the old one
+// The arrow and sign images are only drawn when the map loads, so hot reload would keep the old ones
 if (import.meta.hot) import.meta.hot.accept(() => window.location.reload())

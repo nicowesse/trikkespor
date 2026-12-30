@@ -25,6 +25,8 @@ type Props = {
   onSnappedChange: (snapped: boolean) => void
   showJolts: boolean
   onShowJoltsChange: (showJolts: boolean) => void
+  showSpeeds: boolean
+  onShowSpeedsChange: (showSpeeds: boolean) => void
 }
 
 export default function MapToolbar({
@@ -36,9 +38,11 @@ export default function MapToolbar({
   onSnappedChange,
   showJolts,
   onShowJoltsChange,
+  showSpeeds,
+  onShowSpeedsChange,
 }: Props) {
   return (
-    <div className="absolute bottom-8 left-1/2 z-10 flex w-max -translate-x-1/2 gap-3 rounded-full bg-white p-1.5 text-sm shadow-md">
+    <div className="absolute bottom-8 left-1/2 z-10 flex w-max -translate-x-1/2 gap-2 rounded-full bg-white p-1.5 text-sm shadow-md">
       <Choice label="Colour" options={lineStyles} value={lineStyle} onChange={onLineStyleChange} />
       <Divider />
       <Choice
@@ -64,6 +68,14 @@ export default function MapToolbar({
           className={buttonClasses}
         >
           Jolts
+        </button>
+        <button
+          type="button"
+          aria-pressed={showSpeeds}
+          onClick={() => onShowSpeedsChange(!showSpeeds)}
+          className={buttonClasses}
+        >
+          Speeds
         </button>
       </div>
     </div>
