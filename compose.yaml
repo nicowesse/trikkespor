@@ -94,7 +94,9 @@ services:
     image: trikkespor-frontend
     build: ./frontend
     environment:
-      SITE_ADDRESS: ":80"                      # plain HTTP inside; Tailscale Serve does TLS
+      # The host names it answers to; others get a 403. Plain HTTP inside; Tailscale Serve does TLS.
+      # TAILNET_HOST (<machine>.<tailnet>.ts.net) comes from .env, which is not committed
+      SITE_ADDRESS: "http://localhost, http://127.0.0.1${TAILNET_HOST:+, http://${TAILNET_HOST}}"
     ports: ["127.0.0.1:8081:80"]               # only this machine; the only published port
     volumes:
       - caddy-data:/data                       # Caddy's state; writable, since the filesystem is read-only

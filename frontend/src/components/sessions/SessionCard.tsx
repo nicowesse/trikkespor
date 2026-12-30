@@ -5,11 +5,6 @@ import ComfortScore from './ComfortScore'
 import LabelInput from './LabelInput'
 import SessionActions from './SessionActions'
 
-const dateOptions: Intl.DateTimeFormatOptions = {
-  dateStyle: 'short',
-  timeStyle: 'short',
-}
-
 const numberFormatter = new Intl.NumberFormat('nb-NO')
 
 type Props = {

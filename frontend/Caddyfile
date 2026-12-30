@@ -3,7 +3,7 @@
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
-		Content-Security-Policy "default-src 'self'; connect-src 'self' https://server.arcgisonline.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self' https://server.arcgisonline.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 		-Server
 	}
 	handle /api/* {
@@ -19,4 +19,10 @@
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+# Any other host name. Stops DNS rebinding: a website that points its own name at this machine
+:80 {
+	header -Server
+	respond "Unknown host name" 403
 }
