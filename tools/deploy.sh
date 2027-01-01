@@ -24,6 +24,10 @@ for project in backend frontend; do
 done
 
 echo "Deploying $new"
+# Migrations run on start. If the backup fails, nothing is deployed
+docker compose up -d --wait db
+tools/backup.sh "before-${new:0:12}"
+
 git merge --quiet --ff-only "$new" # never overwrites local changes
 IMAGE_TAG=$new docker compose up -d --no-build
 
