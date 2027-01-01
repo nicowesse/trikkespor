@@ -11,7 +11,35 @@ pub(super) struct Saved {
     pub(super) other: u64,
 }
 
+const MAX_ATTEMPTS: u32 = 3;
+
+/// Two pushes can deadlock when the first reading of a new chunk arrives: creating the chunk locks
+/// `sessions`, because of the foreign key. Postgres rolls one of them back, so it is safe to retry.
 pub(super) async fn save(
+    pool: &PgPool,
+    push: &DataPayload,
+    sorted: &SortedReadings,
+) -> Result<Saved, sqlx::Error> {
+    let mut attempt = 1;
+    loop {
+        match save_once(pool, push, sorted).await {
+            Err(error) if is_deadlock(&error) && attempt < MAX_ATTEMPTS => {
+                tracing::warn!(attempt, "deadlock while saving a push, retrying");
+                attempt += 1;
+            }
+            result => return result,
+        }
+    }
+}
+
+fn is_deadlock(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(|e| e.code())
+        .is_some_and(|code| code == "40P01")
+}
+
+async fn save_once(
     pool: &PgPool,
     push: &DataPayload,
     sorted: &SortedReadings,
