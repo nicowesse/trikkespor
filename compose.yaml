@@ -3,6 +3,7 @@
 #   Start / update:  docker compose up -d --build
 #   Stop:            docker compose down        (keeps the data)
 #   Check this file: docker compose config
+#   On the Pi:       tools/deploy.sh (pulls the images CI built, instead of building)
 #
 #   WARNING: "docker compose down -v" also deletes the database.
 
@@ -52,8 +53,8 @@ services:
   # --- Migrations: updates the database schema, then exits --------------------
   migrate:
     <<: *hardened
-    image: trikkespor-backend                  # same image as api, which builds it
-    pull_policy: never                         # local image only; never look for it on Docker Hub
+    image: ghcr.io/nicowesse/trikkespor-backend:${IMAGE_TAG:-local}   # same image as api, which builds it
+    pull_policy: never                         # local image only; api builds it, or tools/deploy.sh pulls it
     command: ["migrate"]                       # runs "/api migrate" instead of "/api serve"
     restart: "no"                              # one-shot job; quoted because bare no can mean false in YAML
     tmpfs: [/tmp]                              # in-memory scratch space, since the filesystem is read-only
@@ -69,7 +70,8 @@ services:
   # --- Backend: Rust API ------------------------------------------------------
   api:
     <<: *hardened
-    image: trikkespor-backend                  # name given to the image built below
+    # IMAGE_TAG is the commit to run, set by tools/deploy.sh. Without it: "local", built below
+    image: ghcr.io/nicowesse/trikkespor-backend:${IMAGE_TAG:-local}
     build: ./backend                           # folder containing the Dockerfile
     tmpfs: [/tmp]
     environment:
@@ -91,7 +93,7 @@ services:
   # Never "tailscale funnel": that opens it to the whole internet.
   web:
     <<: *hardened
-    image: trikkespor-frontend
+    image: ghcr.io/nicowesse/trikkespor-frontend:${IMAGE_TAG:-local}
     build: ./frontend
     environment:
       # The host names it answers to; others get a 403. Plain HTTP inside; Tailscale Serve does TLS.
